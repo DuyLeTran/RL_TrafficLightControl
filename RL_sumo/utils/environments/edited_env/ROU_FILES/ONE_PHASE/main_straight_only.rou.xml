@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2025-11-05 00:11:36 by Eclipse SUMO netedit Version 1.24.0
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    
+<flow id="right_car"
+      type="car_vType"
+      route="main_right_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.5)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="right_motorbike"
+      type="motorbike_vType"
+      route="main_right_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(1.0)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+
+<flow id="straight_cars_0"
+      type="car_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.8)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_motorbike_0"
+      type="motorbike_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(1.5)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+
+<flow id="straight_cars_1"
+      type="car_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.8)"
+      departLane="1"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_motorbike_1"
+      type="motorbike_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(1.5)"
+      departLane="1"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_bus_1"
+      type="bus_vType"
+      route="large_scale_vehicle_routes"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.1)"
+      departLane="1"
+      departPosLat="left"> 
+   <param key="color" value="1"/>
+</flow>
+
+<flow id="straight_truck_1"
+      type="truck_vType"
+      route="large_scale_vehicle_routes"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.1)"
+      departLane="1"
+      departPosLat="left"> 
+   <param key="color" value="random"/>
+</flow>
+
+</routes>

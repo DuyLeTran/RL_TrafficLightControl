@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    
+    <!-- ========================================
+         CAR - TUÂN THỦ LUẬT NHƯNG LINH HOẠT
+         ======================================== -->
+    <vType id="car_vType" vClass="passenger" color="255,0,0" 
+        width="1.8" length="4.0" minGap="2.5" 
+        maxSpeed="16.67" accel="2.6" decel="4.5" emergencyDecel="9.0" 
+        speedFactor="1.0" speedDev="0.1" 
+        latAlignment="center" maxSpeedLat="1.5" minGapLat="0.6" 
+        lcSublane="1.0" lcPushy="0" lcAssertive="1" 
+        lcKeepRight="1.0" lcStrategic="1.0" lcCooperative="1.0" 
+        lcSpeedGain="1.0" lcOvertakeRight="0" 
+        lcSpeedGainRight="0.1" lcLookaheadLeft="2.0" 
+        jmIgnoreJunctionFoeProb="0.0" 
+        jmDriveAfterYellowTime="0.0" 
+        jmIgnoreKeepClearTime="0.0" 
+        jmTimegapMinor="1.0" 
+        jmCrossingGap="7.0" 
+        jmIgnoreFoeProb="0.0" 
+        jmIgnoreFoeSpeed="0.0"
+        jmDriveAfterRedTime="0.0"
+        jmDriveRedSpeed="0.0"
+        jmStoplineGap="1.0" 
+        impatience="0.0" 
+        carFollowModel="IDM" tau="1.0" sigma="0.5" 
+        collisionMinGapFactor="0.1"/>
+    
+    <!-- ========================================
+         MOTORBIKE - LÁCH LÁNG LINH HOẠT
+         ======================================== -->
+    <vType id="motorbike_vType" vClass="motorcycle" color="0,255,0" 
+        width="0.7" length="2.0" minGap="0.5" 
+        maxSpeed="16.67" accel="3.5" decel="6.0" emergencyDecel="10.0" 
+        speedFactor="1.1" speedDev="0.2" 
+        latAlignment="arbitrary" maxSpeedLat="5.0" minGapLat="0.2" 
+        lcSublane="5.0" lcPushy="0.5" lcAssertive="5" 
+        lcKeepRight="0.1" lcSpeedGain="2.0" lcCooperative="0.5" 
+        lcOvertakeRight="1" 
+        jmIgnoreJunctionFoeProb="0.1" 
+        jmDriveAfterYellowTime="0.0" 
+        jmIgnoreKeepClearTime="0.0" 
+        jmTimegapMinor="0.5" 
+        jmCrossingGap="3.0" 
+        jmIgnoreFoeProb="0.1" 
+        jmIgnoreFoeSpeed="5.0" 
+        jmStoplineGap="0.5" 
+        impatience="0.5" 
+        carFollowModel="IDM" tau="0.6" sigma="0.7" 
+        collisionMinGapFactor="0.1"/>
+    
+    <!-- ========================================
+         BUS - ĐI ĐÚNG LÀN, CHO XE KHÁC QUA
+         ======================================== -->
+    <vType id="bus_vType" vClass="bus" color="0,0,255" 
+        width="2.5" length="10.0" minGap="3.0" 
+        maxSpeed="11.11" accel="1.2" decel="3.5" emergencyDecel="7.0" 
+        speedFactor="0.85" speedDev="0.05"
+        latAlignment="right" maxSpeedLat="0.5" minGapLat="1.0"
+        lcKeepRight="1.0" lcStrategic="1.0" lcCooperative="1.0"
+        jmStoplineGap="1.0"
+        impatience="0.0"
+        carFollowModel="IDM" tau="1.5" sigma="0.3"
+        collisionMinGapFactor="0.2"/>
+    
+    <!-- ========================================
+         TRUCK - CHO XE KHÁC QUA, ĐI CHẬM
+         ======================================== -->
+    <vType id="truck_vType" vClass="truck" color="128,128,128" 
+        width="2.5" length="8.0" minGap="3.5" 
+        maxSpeed="11.11" accel="1.5" decel="4.0" emergencyDecel="8.0" 
+        speedFactor="0.80" speedDev="0.05"
+        latAlignment="right" maxSpeedLat="0.5" minGapLat="1.0"
+        lcKeepRight="1.0" lcStrategic="1.0" lcCooperative="1.0"
+        jmStoplineGap="1.0"
+        impatience="0.0"
+        carFollowModel="IDM" tau="1.5" sigma="0.3"
+        collisionMinGapFactor="0.2"/>
+    
+</additional>

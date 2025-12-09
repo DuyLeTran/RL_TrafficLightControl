@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2025-12-02 13:00:30 by Eclipse SUMO netedit Version 1.24.0
+<neteditConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/neteditConfiguration.xsd">
+
+    <input>
+        <sumo-net-file value="F:\new_network\new_road\1.net.xml"/>
+    </input>
+
+    <output>
+        <output-file value="F:\new_network\new_road\1.net.xml"/>
+    </output>
+
+    <processing>
+        <geometry.min-radius.fix.railways value="false"/>
+        <geometry.avoid-overlap value="false"/>
+        <geometry.max-grade.fix value="false"/>
+        <offset.disable-normalization value="true"/>
+        <lefthand value="0"/>
+    </processing>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+        <junctions.corner-detail value="5"/>
+        <junctions.limit-turn-speed value="5.50"/>
+        <rectangular-lane-cut value="0"/>
+    </junctions>
+
+    <pedestrian>
+        <walkingareas value="0"/>
+    </pedestrian>
+
+</neteditConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" avoidOverlap="0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00"
+              convBoundary="-200.00,-200.00,200.00,0.00"
+              origBoundary="-10000000000.00,-10000000000.00,10000000000.00,10000000000.00"
+              projParameter="!"/>
+
+    <!-- ========= INTERNAL EDGES QUANH J3 ========= -->
+
+    <edge id=":J3_0" function="internal">
+        <lane id=":J3_0_0" index="0" speed="13.89" length="15.69"
+              shape="8.40,3.80 3.34,3.46 -0.48,2.70 -3.76,1.94 -7.20,1.60"/>
+        <lane id=":J3_0_1" index="1" speed="13.89" length="15.69"
+              shape="8.40,1.60 -7.20,1.60"/>
+    </edge>
+
+    <edge id=":J3_2" function="internal">
+        <lane id=":J3_2_0" index="0" speed="8.49" length="4.42"
+              shape="8.40,1.60 4.03,0.97"/>
+    </edge>
+
+    <edge id=":J3_9" function="internal">
+        <lane id=":J3_9_0" index="0" speed="8.49" length="11.71"
+              shape="4.03,0.97 0.90,-0.90 -0.97,-4.03 -1.60,-8.40"/>
+    </edge>
+
+    <edge id=":J3_3" function="internal">
+        <lane id=":J3_3_0" index="0" speed="6.37" length="9.26"
+              shape="3.80,-8.40 4.09,-5.43 4.95,-3.30 6.39,-2.02 8.40,-1.60"/>
+        <lane id=":J3_3_1" index="1" speed="7.10" length="10.97"
+              shape="1.60,-8.40 2.03,-5.43 3.30,-3.30 5.43,-2.02 8.40,-1.60"/>
+    </edge>
+
+    <edge id=":J3_5" function="internal">
+        <lane id=":J3_5_0" index="0" speed="8.26" length="15.17"
+              shape="1.60,-8.40 1.05,-4.03 -0.60,-0.90 -3.35,0.97 -7.20,1.60"/>
+    </edge>
+
+    <edge id=":J3_6" function="internal">
+        <lane id=":J3_6_0" index="0" speed="6.02" length="8.24"
+              shape="-7.20,-3.80 -4.75,-4.09 -3.00,-4.95 -1.95,-6.39 -1.60,-8.40"/>
+        <lane id=":J3_6_1" index="1" speed="6.82" length="10.02"
+              shape="-7.20,-1.60 -4.75,-2.03 -3.00,-3.30 -1.95,-5.43 -1.60,-8.40"/>
+    </edge>
+
+    <edge id=":J3_8" function="internal">
+        <lane id=":J3_8_0" index="0" speed="13.89" length="15.60"
+              shape="-7.20,-1.60 8.40,-1.60"/>
+    </edge>
+
+    <!-- ========= CÁC EDGE BÊN NGOÀI (3 NHÁNH) ========= -->
+    <!-- Mỗi nhánh vào có:
+         - lane 0: LÀN NHỎ chỉ cho xe máy (width=1.20, allow="motorcycle")
+         - lane 1: làn thường cho mọi xe -->
+
+    <!-- -E2: từ Đông vào J3 -->
+    <edge id="-E2" from="J4" to="J3" priority="-1">
+        <lane id="-E2_0" index="0" speed="13.89" length="191.60" width="1.20"
+              allow="motorcycle"
+              shape="200.00,3.80 8.40,3.80"/>
+        <lane id="-E2_1" index="1" speed="13.89" length="191.60"
+              allow="motorcycle passenger truck bus"
+              shape="200.00,1.60 8.40,1.60"/>
+    </edge>
+
+    <!-- -E3: từ Nam vào J3 -->
+    <edge id="-E3" from="J5" to="J3" priority="-1">
+        <lane id="-E3_0" index="0" speed="13.89" length="191.60" width="1.20"
+              allow="motorcycle"
+              shape="3.80,-200.00 3.80,-8.40"/>
+        <lane id="-E3_1" index="1" speed="13.89" length="191.60"
+              allow="motorcycle passenger truck bus"
+              shape="1.60,-200.00 1.60,-8.40"/>
+    </edge>
+
+    <!-- -E4: từ Tây vào J3 -->
+    <edge id="-E4" from="J6" to="J3" priority="-1">
+        <lane id="-E4_0" index="0" speed="13.89" length="192.80" width="1.20"
+              allow="motorcycle"
+              shape="-200.00,-3.80 -7.20,-3.80"/>
+        <lane id="-E4_1" index="1" speed="13.89" length="192.80"
+              allow="motorcycle passenger truck bus"
+              shape="-200.00,-1.60 -7.20,-1.60"/>
+    </edge>
+
+    <!-- Các đường ra khỏi J3 (mỗi hướng 1 lane, mọi loại xe) -->
+    <edge id="E2" from="J3" to="J4" priority="-1">
+        <lane id="E2_0" index="0" speed="13.89" length="191.60"
+              allow="motorcycle passenger truck bus"
+              shape="8.40,-1.60 200.00,-1.60"/>
+    </edge>
+
+    <edge id="E3" from="J3" to="J5" priority="-1">
+        <lane id="E3_0" index="0" speed="13.89" length="191.60"
+              allow="motorcycle passenger truck bus"
+              shape="-1.60,-8.40 -1.60,-200.00"/>
+    </edge>
+
+    <edge id="E4" from="J3" to="J6" priority="-1">
+        <lane id="E4_0" index="0" speed="13.89" length="192.80"
+              allow="motorcycle passenger truck bus"
+              shape="-7.20,1.60 -200.00,1.60"/>
+    </edge>
+
+    <!-- ========= LOGIC ĐÈN J3: 27 XANH + 3 VÀNG ========= -->
+
+    <tlLogic id="J3" type="static" programID="0" offset="0">
+        <!-- Pha 1: Đường chính (E2, E4) XANH, đường nhánh (E3) ĐỎ -->
+        <phase duration="27" state="GGGrrrGGG"/>
+
+        <!-- Pha 2: Đường chính VÀNG, nhánh vẫn ĐỎ -->
+        <phase duration="3"  state="yyyrrryyy"/>
+
+        <!-- Pha 3: Đường nhánh (E3) XANH, đường chính ĐỎ -->
+        <phase duration="27" state="rrrGGGrrr"/>
+
+        <!-- Pha 4: Đường nhánh VÀNG, đường chính ĐỎ -->
+        <phase duration="3"  state="rrryyyrrr"/>
+    </tlLogic>
+
+    <!-- ========= JUNCTIONS ========= -->
+
+    <junction id="J3" type="traffic_light" x="0.00" y="0.00"
+              incLanes="-E2_0 -E2_1 -E3_0 -E3_1 -E4_0 -E4_1"
+              intLanes=":J3_0_0 :J3_0_1 :J3_9_0 :J3_3_0 :J3_3_1 :J3_5_0 :J3_6_0 :J3_6_1 :J3_8_0"
+              shape="8.40,4.40 8.40,-3.20 6.18,-3.78 5.40,-4.50 4.84,-5.51 4.51,-6.81 4.40,-8.40 -3.20,-8.40 -3.64,-6.18 -4.20,-5.40 -4.98,-4.84 -5.98,-4.51 -7.20,-4.40 -7.20,3.20">
+        <request index="0" response="000000010" foes="000100010" cont="0"/>
+        <request index="1" response="000000000" foes="000100001" cont="0"/>
+        <request index="2" response="111000000" foes="111100000" cont="1"/>
+        <request index="3" response="100000000" foes="100010000" cont="0"/>
+        <request index="4" response="100001000" foes="100001000" cont="0"/>
+        <request index="5" response="100000111" foes="100000111" cont="0"/>
+        <request index="6" response="000000000" foes="010000100" cont="0"/>
+        <request index="7" response="001000000" foes="001000100" cont="0"/>
+        <request index="8" response="000000000" foes="000111100" cont="0"/>
+    </junction>
+
+    <junction id="J4" type="dead_end" x="200.00" y="0.00"
+              incLanes="E2_0" intLanes=""
+              shape="200.00,0.00 200.00,-3.20 200.00,0.00"/>
+
+    <junction id="J5" type="dead_end" x="0.00" y="-200.00"
+              incLanes="E3_0" intLanes=""
+              shape="0.00,-200.00 -3.20,-200.00 0.00,-200.00"/>
+
+    <junction id="J6" type="dead_end" x="-200.00" y="0.00"
+              incLanes="E4_0" intLanes=""
+              shape="-200.00,0.00 -200.00,3.20 -200.00,0.00"/>
+
+    <junction id=":J3_9_0" type="internal" x="4.03" y="0.97"
+              incLanes=":J3_2_0 -E4_0 -E4_1"
+              intLanes=":J3_5_0 :J3_6_0 :J3_6_1 :J3_8_0"/>
+
+    <!-- ========= CONNECTIONS ========= -->
+
+    <!-- -E2: lane nhỏ 0 + lane thường 1 → E4, E3 -->
+    <connection from="-E2" to="E4" fromLane="0" toLane="0"
+                via=":J3_0_0" tl="J3" linkIndex="0" dir="s" state="o"/>
+    <connection from="-E2" to="E4" fromLane="1" toLane="0"
+                via=":J3_0_1" tl="J3" linkIndex="1" dir="s" state="O"/>
+    <connection from="-E2" to="E3" fromLane="1" toLane="0"
+                via=":J3_2_0" tl="J3" linkIndex="2" dir="l" state="o"/>
+
+    <!-- -E3: lane nhỏ 0 + lane thường 1 → E2, E4 -->
+    <connection from="-E3" to="E2" fromLane="0" toLane="0"
+                via=":J3_3_0" tl="J3" linkIndex="3" dir="r" state="o"/>
+    <connection from="-E3" to="E2" fromLane="1" toLane="0"
+                via=":J3_3_1" tl="J3" linkIndex="4" dir="r" state="o"/>
+    <connection from="-E3" to="E4" fromLane="1" toLane="0"
+                via=":J3_5_0" tl="J3" linkIndex="5" dir="l" state="o"/>
+
+    <!-- -E4: lane nhỏ 0 + lane thường 1 → E3, E2 -->
+    <connection from="-E4" to="E3" fromLane="0" toLane="0"
+                via=":J3_6_0" tl="J3" linkIndex="6" dir="r" state="O"/>
+    <connection from="-E4" to="E3" fromLane="1" toLane="0"
+                via=":J3_6_1" tl="J3" linkIndex="7" dir="r" state="o"/>
+    <connection from="-E4" to="E2" fromLane="1" toLane="0"
+                via=":J3_8_0" tl="J3" linkIndex="8" dir="s" state="O"/>
+
+    <!-- INTERNAL → OUT -->
+    <connection from=":J3_0" to="E4" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":J3_0" to="E4" fromLane="1" toLane="0" dir="s" state="M"/>
+
+    <connection from=":J3_2" to="E3" fromLane="0" toLane="0"
+                via=":J3_9_0" dir="l" state="m"/>
+    <connection from=":J3_9" to="E3" fromLane="0" toLane="0" dir="l" state="M"/>
+
+    <connection from=":J3_3" to="E2" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J3_3" to="E2" fromLane="1" toLane="0" dir="r" state="M"/>
+
+    <connection from=":J3_5" to="E4" fromLane="0" toLane="0" dir="l" state="M"/>
+
+    <connection from=":J3_6" to="E3" fromLane="0" toLane="0" dir="r" state="M"/>
+    <connection from=":J3_6" to="E3" fromLane="1" toLane="0" dir="r" state="M"/>
+
+    <connection from=":J3_8" to="E2" fromLane="0" toLane="0" dir="s" state="M"/>
+
+</net>

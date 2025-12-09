@@ -1,0 +1,9 @@
+gymnasium
+sumolib
+traci
+libsumo
+stable-baselines3
+shimmy
+tensorboard
+tqdm
+rich

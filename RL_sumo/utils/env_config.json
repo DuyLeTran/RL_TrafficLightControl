@@ -1,0 +1,155 @@
+{
+  "sumo_config_path": "./utils/environments/edited_env/env.sumocfg",
+  "traffic_scenarios": {
+    "0":[
+    {
+      "route_file": "ROU_FILES/ONE_PHASE/main_left_only.rou.xml",
+      "flow_multiplier": 0.5
+    },
+    {
+      "route_file": "ROU_FILES/ONE_PHASE/side_only.rou.xml",
+      "flow_multiplier": 0.5
+    }, 
+    {
+      "route_file": "ROU_FILES/ONE_PHASE/main_straight_only.rou.xml",
+      "flow_multiplier": 0.5
+    }],
+    
+    "1": [
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/straght_left_main.rou.xml",
+      "flow_multiplier": 1.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/highside_lowstraight.rou.xml",
+      "flow_multiplier": 2.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/highleft_lowside.rou.xml",
+      "flow_multiplier": 2.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/highside_lowleft.rou.xml",
+      "flow_multiplier": 1.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/highleft_lowstraight.rou.xml",
+      "flow_multiplier": 1.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/side_left.rou.xml",
+      "flow_multiplier": 2.0
+    },
+    {
+      "route_file": "ROU_FILES/TWO_PHASE/straight_side.rou.xml",
+      "flow_multiplier": 2.0
+    }
+  ],
+
+
+    "2" : [
+    {
+      "route_file": "ROU_FILES/BALANCE/balance_sparse.rou.xml",
+      "flow_multiplier": 2.0
+    },
+    {
+      "route_file": "ROU_FILES/BALANCE/balance.rou.xml",
+      "flow_multiplier": 2.0
+    },
+    {
+      "route_file": "ROU_FILES/BALANCE/balance_highleft.rou.xml",
+      "flow_multiplier": 4.0
+    },
+    {
+      "route_file": "ROU_FILES/BALANCE/balance_highside.rou.xml",
+      "flow_multiplier": 4.0
+    },
+    {
+      "route_file": "ROU_FILES/BALANCE/balance_highstraight.rou.xml",
+      "flow_multiplier": 2.0
+    }
+    ]
+    
+},
+
+  "phases": [
+    {
+      "name": "0_main_straight",
+      "state": "GGgGGrrrrGGgGGrrrr",
+      "light_length" : 35
+    },
+    {
+      "name": "1_side_all",
+      "state": "rrrrrrGGgrrrrrrGGg",
+      "light_length" : 20
+    },
+    {
+      "name": "2_main_left",
+      "state": "rrrrrGrrrrrrrrGrrr",
+      "light_length" : 10
+    }
+  ],
+
+  "branchs": {
+    "main_left_1": {
+      "lanes": "-E1_3",
+      "num_lanes": 1
+    },
+    "main_left_2": {
+      "lanes": "E8_3",
+      "num_lanes": 1
+    },
+
+    "main_straight_1": {
+      "lanes": "-E1_0 -E1_1 -E1_2",
+      "num_lanes": 3
+    },
+    "main_straight_2": {
+      "lanes": "E8_0 E8_1 E8_2",
+      "num_lanes": 3
+    },
+
+    "side_branch_1": {
+      "lanes": "-E2_1_0",
+      "num_lanes": 1
+    },
+    "side_branch_2": {
+      "lanes": "-E3_1_0",
+      "num_lanes": 1
+    },
+
+    "sub_main_left_1": {
+      "lanes": "-E4_2",
+      "num_lanes": 2
+    },
+    "sub_main_left_2": {
+      "lanes": "E7_2",
+      "num_lanes": 2
+    },
+
+    "sub_main_straight_1": {
+      "lanes": "-E4_0 -E4_1",
+      "num_lanes": 2
+    },
+    
+    "sub_main_straight_2": {
+      "lanes": "E7_0 E7_1", 
+      "num_lanes": 2
+    },
+
+    "sub_side_branch_1": {
+      "lanes": "-E2_0 ",
+      "num_lanes": 1
+    },
+    "sub_side_branch_2": {
+      "lanes": "-E3_0 ",
+      "num_lanes": 1
+    }
+  },
+
+  "Yellow_phase_duration": 5,
+  "Green_start_time": 5,
+  "Green_keeping_time": 5,
+  "Simulation_max_time": 3600
+  
+}

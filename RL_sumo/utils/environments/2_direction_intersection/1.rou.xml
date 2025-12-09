@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+
+    <!-- =====================================================
+         1. KHAI BÁO CÁC LOẠI XE (vType)
+         ===================================================== -->
+
+    <!-- XE MÁY THƯỜNG (CHUNG) -->
+    <vType id="motorbike" vClass="motorcycle"
+           length="2.0" width="0.7"
+           accel="3.0" decel="6.0" emergencyDecel="10.0"
+           maxSpeed="22.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.2" tau="1.8"
+           color="255,255,0">
+        <param key="latAlignment" value="right"/>
+        <param key="lcKeepRight" value="1.0"/>
+        <param key="lcAssertive" value="0.2"/>
+    </vType>
+
+    <!-- XE HƠI (CAR) -->
+    <vType id="car" vClass="passenger"
+           length="4.0" width="1.80"
+           accel="2.60" decel="6.0" emergencyDecel="10.0"
+           maxSpeed="17.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.5" tau="1.2"
+           color="0,0,255">
+        <param key="latAlignment" value="left"/>
+        <param key="lcKeepRight" value="0.0"/>
+        <param key="lcAssertive" value="0.5"/>
+    </vType>
+
+    <!-- XE TẢI NHỎ -->
+    <vType id="truck_small" vClass="truck"
+           length="8.0" width="2.5"
+           accel="1.0" decel="3.5" emergencyDecel="7.0"
+           maxSpeed="14.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="3.0" tau="1.5"
+           color="255,128,0">
+        <param key="latAlignment" value="left"/>
+        <param key="lcKeepRight" value="0.0"/>
+        <param key="lcAssertive" value="0.5"/>
+    </vType>
+
+    <!-- XE BUÝT -->
+    <vType id="bus" vClass="bus"
+           length="12.0" width="2.5"
+           accel="1.3" decel="4.0" emergencyDecel="8.0"
+           maxSpeed="15.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.0" tau="1.8"
+           color="255,255,0">
+        <param key="latAlignment" value="left"/>
+        <param key="lcKeepRight" value="0.0"/>
+        <param key="lcAssertive" value="0.5"/>
+    </vType>
+
+    <!-- XE MÁY ĐẶC BIỆT: CHẠY THẲNG (LÀN BÉ) -->
+    <vType id="moto_straight" vClass="motorcycle"
+           length="2.0" width="0.7"
+           accel="3.0" decel="6.0" emergencyDecel="10.0"
+           maxSpeed="22.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.0" tau="1.7"
+           color="0,0,255">
+        <param key="latAlignment" value="right"/>
+        <param key="lcStrategic" value="0"/>
+        <param key="lcCooperative" value="0"/>
+        <param key="lcSpeedGain" value="0"/>
+        <param key="lcAssertive" value="0"/>
+        <param key="lcKeepRight" value="1.0"/>
+    </vType>
+
+    <!-- XE MÁY ĐẶC BIỆT: RẼ PHẢI A (LÀN BÉ) -->
+    <vType id="moto_rightA" vClass="motorcycle"
+           length="2.0" width="0.7"
+           accel="3.0" decel="6.0" emergencyDecel="10.0"
+           maxSpeed="22.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.0" tau="1.7"
+           color="255,0,0">
+        <param key="latAlignment" value="right"/>
+        <param key="lcStrategic" value="0"/>
+        <param key="lcCooperative" value="0"/>
+        <param key="lcSpeedGain" value="0"/>
+        <param key="lcAssertive" value="0"/>
+        <param key="lcKeepRight" value="1.0"/>
+    </vType>
+
+    <!-- XE MÁY ĐẶC BIỆT: RẼ PHẢI B (LÀN BÉ) -->
+    <vType id="moto_rightB" vClass="motorcycle"
+           length="2.0" width="0.7"
+           accel="3.0" decel="6.0" emergencyDecel="10.0"
+           maxSpeed="22.0"
+           sigma="0.05" speedDev="0.05"
+           minGap="2.0" tau="1.7"
+           color="255,0,0">
+        <param key="latAlignment" value="right"/>
+        <param key="lcStrategic" value="0"/>
+        <param key="lcCooperative" value="0"/>
+        <param key="lcSpeedGain" value="0"/>
+        <param key="lcAssertive" value="0"/>
+        <param key="lcKeepRight" value="1.0"/>
+    </vType>
+
+    <!-- =====================================================
+         2. CÁC FLOW XE THƯỜNG TRÊN LÀN LỚN / NHỎ
+         (GIỮ LOGIC CŨ, CHỈ GIẢM XE MÁY LANE 0)
+         ===================================================== -->
+
+    <!-- -E2 -> E4 (thẳng Đông -> Tây) -->
+    <!-- XE MÁY THƯỜNG: LANE 0 ÍT, LANE 1 NHIỀU -->
+    <flow id="f_0_moto_small" type="motorbike"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="100"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_0_moto_big" type="motorbike"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="1200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_0_car" type="car"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_0_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_0_bus" type="bus"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- -E2 -> E3 (Đông -> Nam, chỉ lane 1 có connection) -->
+    <flow id="f_1_moto" type="motorbike"
+          begin="0" end="3600"
+          from="-E2" to="E3"
+          number="1500"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_1_car" type="car"
+          begin="0" end="3600"
+          from="-E2" to="E3"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_1_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E2" to="E3"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_1_bus" type="bus"
+          begin="0" end="3600"
+          from="-E2" to="E3"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- -E3 -> E2 (Nam -> Đông, cả lane 0 và 1 đều có) -->
+    <flow id="f_2_moto_small" type="motorbike"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="100"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_2_moto_big" type="motorbike"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="1200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_2_car" type="car"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_2_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_2_bus" type="bus"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- -E3 -> E4 (Nam -> Tây, chỉ lane 1 có) -->
+    <flow id="f_3_moto" type="motorbike"
+          begin="0" end="3600"
+          from="-E3" to="E4"
+          number="1500"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_3_car" type="car"
+          begin="0" end="3600"
+          from="-E3" to="E4"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_3_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E3" to="E4"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_3_bus" type="bus"
+          begin="0" end="3600"
+          from="-E3" to="E4"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- -E4 -> E3 (Tây -> Nam, cả lane 0 và 1 đều có) -->
+    <flow id="f_4_moto_small" type="motorbike"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="100"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_4_moto_big" type="motorbike"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="1200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_4_car" type="car"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_4_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_4_bus" type="bus"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- -E4 -> E2 (Tây -> Đông, chỉ lane 1 có) -->
+    <flow id="f_5_moto" type="motorbike"
+          begin="0" end="3600"
+          from="-E4" to="E2"
+          number="1500"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <flow id="f_5_car" type="car"
+          begin="0" end="3600"
+          from="-E4" to="E2"
+          number="200"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_5_truck" type="truck_small"
+          begin="0" end="3600"
+          from="-E4" to="E2"
+          number="60"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <flow id="f_5_bus" type="bus"
+          begin="0" end="3600"
+          from="-E4" to="E2"
+          number="40"
+          departLane="1"
+          departPos="base" departSpeed="max"
+          departPosLat="left" arrivalPosLat="left"/>
+
+    <!-- =====================================================
+         3. FLOW XE MÁY ĐẶC BIỆT TRÊN 3 LÀN BÉ (LÀN 0)
+         ===================================================== -->
+
+    <!-- ĐẶC BIỆT: -E2 -> E4, LÀN BÉ -->
+    <flow id="f_special_E2_small" type="moto_straight"
+          begin="0" end="3600"
+          from="-E2" to="E4"
+          number="300"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <!-- ĐẶC BIỆT: -E3 -> E2, LÀN BÉ -->
+    <flow id="f_special_E3_small" type="moto_rightA"
+          begin="0" end="3600"
+          from="-E3" to="E2"
+          number="300"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+    <!-- ĐẶC BIỆT: -E4 -> E3, LÀN BÉ -->
+    <flow id="f_special_E4_small" type="moto_rightB"
+          begin="0" end="3600"
+          from="-E4" to="E3"
+          number="300"
+          departLane="0"
+          departPos="base" departSpeed="max"
+          departPosLat="right" arrivalPosLat="right"/>
+
+</routes>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+
+    <routeDistribution id="balanced_routes">
+        <route id="car_routes_r1" edges="-E4 -E1 E5 E6" probability="0.1"/>
+        <route id="car_routes_r2" edges="-E4 -E1 E3" probability="0.1"/>
+        <route id="car_routes_r3" edges="-E4 -E1 E2" probability="0.05"/>
+
+        <route id="car_routes_r7" edges="E7 E8 E1 E4" probability="0.1"/>
+        <route id="car_routes_r8" edges="E7 E8 E2" probability="0.1"/>
+        <route id="car_routes_r9" edges="E7 E8 E3" probability="0.05"/>
+
+        <route id="car_routes_r4" edges="-E2 -E2_1 E3" probability="0.05"/>
+        <route id="car_routes_r5" edges="-E2 -E2_1 E1 E4" probability="0.05"/>
+        <route id="car_routes_r6" edges="-E2 -E2_1 E5 E6" probability="0.01"/>
+
+        <route id="car_routes_r10" edges="-E3 -E3_1 E5 E6" probability="0.05"/>
+        <route id="car_routes_r11" edges="-E3 -E3_1 E1 E4" probability="0.05"/>
+        <route id="car_routes_r12" edges="-E3 -E3_1 E2" probability="0.01"/>
+    </routeDistribution>
+
+
+    <routeDistribution id="main_routes_only">
+        <route id="motorbike_routes_r1" edges="-E4 -E1 E5 E6" probability="0.1"/>
+        <route id="motorbike_routes_r2" edges="-E4 -E1 E3" probability="0.1"/>
+        <route id="motorbike_routes_r3" edges="-E4 -E1 E2" probability="0.05"/>
+
+        <route id="motorbike_routes_r7" edges="E7 E8 E1 E4" probability="0.1"/>
+        <route id="motorbike_routes_r8" edges="E7 E8 E2" probability="0.1"/>
+        <route id="motorbike_routes_r9" edges="E7 E8 E3" probability="0.05"/>
+    </routeDistribution>
+
+    <routeDistribution id="main_straight_only">
+        <route id="motorbike_routes_r1" edges="-E4 -E1 E5 E6" probability="0.1"/>
+
+        <route id="motorbike_routes_r7" edges="E7 E8 E1 E4" probability="0.1"/>
+    </routeDistribution>
+
+    <routeDistribution id="main_right_only">
+        <route id="motorbike_routes_r2" edges="-E4 -E1 E3" probability="0.1"/>
+
+        <route id="motorbike_routes_r8" edges="E7 E8 E2" probability="0.1"/>
+    </routeDistribution>
+
+
+    <routeDistribution id="main_left_routes_only">
+        <route id="motorbike_routes_r3" edges="-E4 -E1 E2" probability="0.05"/>
+
+        <route id="motorbike_routes_r9" edges="E7 E8 E3" probability="0.05"/>
+    </routeDistribution>
+
+
+    <routeDistribution id="side_routes_only">
+        <route id="car_routes_r4" edges="-E2 -E2_1 E3" probability="0.05"/>
+        <route id="car_routes_r5" edges="-E2 -E2_1 E1 E4" probability="0.05"/>
+        <route id="car_routes_r6" edges="-E2 -E2_1 E5 E6" probability="0.01"/>
+
+        <route id="car_routes_r10" edges="-E3 -E3_1 E5 E6" probability="0.05"/>
+        <route id="car_routes_r11" edges="-E3 -E3_1 E1 E4" probability="0.05"/>
+        <route id="car_routes_r12" edges="-E3 -E3_1 E2" probability="0.01"/>
+    </routeDistribution>
+
+    
+    <routeDistribution id="large_scale_vehicle_routes">
+        <route id="bus_routes_r1" edges="-E4 -E1 E5 E6" probability="0.3"/>
+        <route id="bus_routes_r2" edges="E7 E8 E1 E4" probability="0.3"/>
+    </routeDistribution>
+    
+
+</additional>

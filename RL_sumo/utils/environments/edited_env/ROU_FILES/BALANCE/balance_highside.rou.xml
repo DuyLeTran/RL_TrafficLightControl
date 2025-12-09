@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Fixed vehicle count version -->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    
+<flow id="left_cars"
+      type="car_vType"
+      route="main_left_routes_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.6)"
+      departLane="2"> 
+   <param key="color" value="random"/>
+</flow>
+
+<!-- MOTORBIKES: 150 xe, spawn trong 300s -->
+<flow id="left_motorbike"
+      type="motorbike_vType"
+      route="main_left_routes_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(1.0)"
+      departLane="2"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="right_car"
+      type="car_vType"
+      route="main_right_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.5)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="right_motorbike"
+      type="motorbike_vType"
+      route="main_right_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(1.0)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_cars_0"
+      type="car_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.4)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_motorbike_0"
+      type="motorbike_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.7)"
+      departLane="0"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_cars_1"
+      type="car_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.4)"
+      departLane="1"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="straight_motorbike_1"
+      type="motorbike_vType"
+      route="main_straight_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.4)"
+      departLane="1"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="side_cars"
+      type="car_vType"
+      route="side_routes_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.4)"
+      departLane="random"> 
+   <param key="color" value="random"/>
+</flow>
+
+<flow id="side_motorbike"
+      type="motorbike_vType"
+      route="side_routes_only"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.7)"
+      departLane="random"> 
+   <param key="color" value="random"/>
+</flow>
+
+
+
+
+<!-- BUS: 100 xe, spawn trong 300s -->
+<flow id="all_bus_1"
+      type="bus_vType"
+      route="large_scale_vehicle_routes"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.01)"
+      departLane="1"
+      departPosLat="left"> 
+   <param key="color" value="random"/>
+</flow>
+
+<!-- TRUCKS: 50 xe, spawn trong 300s -->
+<flow id="all_truck_1"
+      type="truck_vType"
+      route="large_scale_vehicle_routes"
+      begin="0.00"
+      end="2500.00"
+      period="exp(0.02)"
+      departLane="1"
+      departPosLat="left"> 
+   <param key="color" value="random"/>
+</flow>
+
+
+
+</routes>
+
+
+<!-- ============================================
+     GIẢI THÍCH:
+     
+     Thay vì dùng:
+     - end="3600.00" + period="exp(0.8)"  → Spawn liên tục
+     
+     Dùng:
+     - number="200"  → Spawn đúng 200 xe
+     - period="1.5"  → Mỗi 1.5s spawn 1 xe
+     
+     Tính toán:
+     - 200 xe × 1.5s = 300s → Hết spawn sau 5 phút
+     - Các xe sau đó sẽ đi qua junction
+     - Episode kết thúc khi tất cả xe exit
+     
+     ============================================ -->
+
+
+<!-- ============================================
+     OPTIONAL: ĐIỀU CHỈNH SỐ LƯỢNG
+     
+     Nếu muốn ít xe hơn (test nhanh):
+     ============================================ -->
+
+<!-- TOTAL: 100 xe
+<flow id="all_cars" type="car_vType" route="balanced_routes" 
+      begin="0" number="50" period="2.0" departLane="random"/>
+
+<flow id="all_motorbike" type="motorbike_vType" route="balanced_routes" 
+      begin="0" number="30" period="3.0" departLane="random"/>
+
+<flow id="all_bus" type="bus_vType" route="large_scale_vehicle_routes" 
+      begin="0" number="15" period="6.0" departLane="random"/>
+
+<flow id="all_truck" type="truck_vType" route="large_scale_vehicle_routes" 
+      begin="0" number="5" period="18.0" departLane="random"/>
+-->
+
+
+<!-- ============================================
+     OPTIONAL: NHIỀU XE HỨN (stress test):
+     ============================================ -->
+
+<!-- TOTAL: 1000 xe
+<flow id="all_cars" type="car_vType" route="balanced_routes" 
+      begin="0" number="400" period="0.75" departLane="random"/>
+
+<flow id="all_motorbike" type="motorbike_vType" route="balanced_routes" 
+      begin="0" number="300" period="1.0" departLane="random"/>
+
+<flow id="all_bus" type="bus_vType" route="large_scale_vehicle_routes" 
+      begin="0" number="200" period="1.5" departLane="random"/>
+
+<flow id="all_truck" type="truck_vType" route="large_scale_vehicle_routes" 
+      begin="0" number="100" period="3.0" departLane="random"/>
+-->
