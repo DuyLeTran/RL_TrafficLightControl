@@ -7,7 +7,7 @@ class CustomCheckpointCallback(CheckpointCallback):
     Một callback tùy chỉnh (custom) để lưu model, VecNormalize stats,
     và Replay Buffers vào các thư mục riêng biệt.
     
-    Chỉ giữ lại checkpoint MỚI NHẤT để tiết kiệm dung lượng đĩa.
+    Chỉ giữ lại 2 checkpoint MỚI NHẤT để tiết kiệm dung lượng đĩa.
     """
     def __init__(self, 
                  save_freq: int, 
@@ -15,7 +15,8 @@ class CustomCheckpointCallback(CheckpointCallback):
                  checkpoint_path: str,    # <-- Đường dẫn cho model .zip
                  vecnormalize_path: str,  # <-- Đường dẫn cho vecnormalize .pkl
                  replay_buffer_path: str, # <-- Đường dẫn cho replay_buffer .pkl
-                 verbose: int = 1):      # Bật verbose=1 để xem log
+                 save_path: str,
+                 verbose: int = 1):       # Bật verbose=1 để xem log
         
         # Gọi hàm khởi tạo của lớp cha
         super().__init__(
@@ -31,6 +32,7 @@ class CustomCheckpointCallback(CheckpointCallback):
         self.checkpoint_path = checkpoint_path
         self.vecnormalize_path = vecnormalize_path
         self.replay_buffer_path = replay_buffer_path
+        self.last_save_step = 0  # Track timesteps instead of n_calls
         
         # Tự động tạo các thư mục này nếu chúng chưa tồn tại
         os.makedirs(self.checkpoint_path, exist_ok=True)
@@ -40,23 +42,24 @@ class CustomCheckpointCallback(CheckpointCallback):
     def _on_step(self) -> bool:
         """
         Được gọi sau mỗi bước trong môi trường.
-        Lưu checkpoint khi đạt save_freq.
+        Lưu checkpoint khi đạt save_freq (theo num_timesteps).
         """
-        # Kiểm tra xem đã đến lúc lưu chưa
-        if self.n_calls % self.save_freq == 0:
+        # ✅ SỬA: Dùng num_timesteps thay vì n_calls
+        if self.num_timesteps - self.last_save_step >= self.save_freq:
             
-            # === XÓA CÁC FILE CŨ (CHỈ GIỮ FILE MỚI NHẤT) ===
+            # === XÓA CÁC FILE CŨ (CHỈ GIỮ 2 FILE MỚI NHẤT) ===
             self._cleanup_old_checkpoints()
 
-            
             # === 1. Lưu Model Checkpoint (.zip) ===
             model_path = os.path.join(
                 self.checkpoint_path, 
                 f"{self.name_prefix}_{self.num_timesteps}_steps"
             )
             self.model.save(model_path)
+            self.last_save_step = self.num_timesteps
+            
             if self.verbose > 0:
-                print(f"💾 Đã lưu model checkpoint: {model_path}.zip")
+                print(f"\n💾 Đã lưu model checkpoint: {self.name_prefix}_{self.num_timesteps}_steps.zip")
 
             # === 2. Lưu VecNormalize Stats (.pkl) ===
             if hasattr(self.model, "get_vec_normalize_env"):
@@ -68,7 +71,7 @@ class CustomCheckpointCallback(CheckpointCallback):
                     )
                     vec_normalize_env.save(stats_path)
                     if self.verbose > 0:
-                        print(f"📊 Đã lưu VecNormalize stats: {stats_path}")
+                        print(f"📊 Đã lưu VecNormalize stats: {os.path.basename(stats_path)}")
 
             # === 3. Lưu Replay Buffer (.pkl) ===
             # (Chỉ dành cho các model Off-policy như DQN)
@@ -80,7 +83,7 @@ class CustomCheckpointCallback(CheckpointCallback):
                 try:
                     self.model.save_replay_buffer(buffer_path)
                     if self.verbose > 0:
-                        print(f"♻️ Đã lưu Replay Buffer: {buffer_path}")
+                        print(f"♻️ Đã lưu Replay Buffer: {os.path.basename(buffer_path)}")
                 except Exception as e:
                     if self.verbose > 0:
                         print(f"⚠️ Không thể lưu replay buffer: {e}")
@@ -89,7 +92,7 @@ class CustomCheckpointCallback(CheckpointCallback):
 
     def _cleanup_old_checkpoints(self):
         """
-        Xóa các checkpoint cũ, chỉ giữ lại file mới nhất.
+        Xóa các checkpoint cũ, chỉ giữ lại 2 file mới nhất.
         """
         # Định nghĩa các pattern tìm kiếm
         patterns = {
@@ -106,7 +109,7 @@ class CustomCheckpointCallback(CheckpointCallback):
                 # Sắp xếp theo thời gian sửa đổi (cũ nhất -> mới nhất)
                 files.sort(key=os.path.getmtime)
                 
-                # Xóa tất cả file TRỪ file mới nhất (nếu có nhiều hơn 1 file)
+                # Xóa tất cả file TRỪ 2 file mới nhất
                 for old_file in files[:-2]:
                     try:
                         os.remove(old_file)

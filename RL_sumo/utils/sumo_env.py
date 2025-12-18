@@ -14,7 +14,7 @@ import json
 from .stuck_vehicle_handler import StuckVehicleHandler
 from .WaitingTimeManager import WaitingTimeManager
 from .TrafficMetrics import TrafficMetrics
-
+from .scene_generator import _generate_random_scenarios
 
 
 # --- (Hãy đảm bảo biến môi trường SUMO_HOME đã được thiết lập) ---

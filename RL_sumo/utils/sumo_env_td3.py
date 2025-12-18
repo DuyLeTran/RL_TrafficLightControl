@@ -581,7 +581,7 @@ class SumoTrafficEnvTD3(gym.Env):
                 if terminated:
                     print(f"\n🏁 Episode finished - Total Reward: {self.total_reward:.2f}")
                     self.traffic_metrics.print_summary(f"RL-{self.algo_name.upper()}", m)
-                    self.traffic_metrics.save_data_to_csv(filename=f"results/{self.algo_name}.csv")
+                    self.traffic_metrics.save_data_to_csv(filename=f"results/single_inter/{self.algo_name}.csv")
                 else:
                     current_phase = self.current_phase_index
                     steps_in_phase = int(self.time_in_phase / self.step_length)

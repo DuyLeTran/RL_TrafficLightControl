@@ -10,7 +10,7 @@
       type="car_vType"
       route="main_left_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="2"> 
    <param key="color" value="random"/>
@@ -21,7 +21,7 @@
       type="motorbike_vType"
       route="main_left_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="2"> 
    <param key="color" value="random"/>

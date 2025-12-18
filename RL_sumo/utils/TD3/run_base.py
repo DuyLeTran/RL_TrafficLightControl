@@ -24,7 +24,7 @@ else:
 
 def run_base():
     # Import logic xe đặc biệt
-    import vehicle_logic  # file vehicle_logic.py cùng folder
+    import utils.vehicle_logic as vehicle_logic  # file vehicle_logic.py cùng folder
 
     # Lệnh start SUMO
     sumo_cmd = [

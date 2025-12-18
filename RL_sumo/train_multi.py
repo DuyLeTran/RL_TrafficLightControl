@@ -7,20 +7,19 @@ def train_model(algo, log, seed, num_env):
             --algo {algo} \
             --log_name {log} \
             --steps 1000000 \
-            --device cuda \
-            --save_freq_timesteps 1000 \
+            --save_freq_timesteps 10000 \
             --seed {seed} \
             --NUM_ENVS {num_env} \
             --clustering \
-            --weight_for_scenes [0,1,0]\
+            --fresh_start \
             "
     )
 # --weight_for_scenes [0.6,0.2,0.2] --period_start_at 0\
 if __name__ == "__main__":
     configs = [
-        # ("DQN", "DQN", 300, 4),
-        #("PPO", "PPO", 0, 5),
-        ("A2C", "A2C", 2000, 20),  
+        ("DQN", "DQN", 300, 5),
+        ("PPO", "PPO", 0, 5),
+        ("A2C", "A2C", 2000, 5),  
     ]
 
     processes = []
