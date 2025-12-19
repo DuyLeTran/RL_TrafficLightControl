@@ -69,6 +69,7 @@ class TrafficEnvironment(gym.Env):
             "--no-duration-log",      # tắt Performance/Statistics summary
             "--verbose", "false",     # tắt verbose
             "--print-options", "false",  # không in danh sách Options set
+            "--waiting-time-memory", "10000", # tăng memory cho waiting time
         ]
 
 
@@ -236,7 +237,35 @@ class TrafficEnvironment(gym.Env):
             vehicle_counts["W1"], vehicle_counts["W2"],
             vehicle_counts["E1"], vehicle_counts["E2"],
         )
-
+    def _get_accumulated_waiting_time(self):
+        """
+        Lấy giá trị max AccumulatedWaitingTime của từng lane group.
+        Duyệt qua tất cả các lane trong mỗi group, lấy tất cả vehicle IDs,
+        và tìm max accumulated waiting time trong tất cả các xe đó.
+        """
+        accumulated_waiting_time = {key: 0.0 for key in self.lane_groups.keys()}
+        for key, lanes in self.lane_groups.items():
+            max_waiting_time = 0.0
+            for lane in lanes:
+                try:
+                    veh_ids = traci.lane.getLastStepVehicleIDs(lane)
+                    if len(veh_ids) > 0:
+                        # Lấy accumulated waiting time của tất cả xe trong lane này
+                        for veh_id in veh_ids:
+                            waiting_time = traci.vehicle.getAccumulatedWaitingTime(veh_id)
+                            max_waiting_time = max(max_waiting_time, waiting_time)
+                except Exception as e:
+                    # Nếu có lỗi, bỏ qua lane này và tiếp tục
+                    continue
+            accumulated_waiting_time[key] = max_waiting_time
+        return (
+            accumulated_waiting_time["S1"], accumulated_waiting_time["S2"], accumulated_waiting_time["S3"], accumulated_waiting_time["S4"],
+            accumulated_waiting_time["S5"], accumulated_waiting_time["S6"],
+            accumulated_waiting_time["N1"], accumulated_waiting_time["N2"], accumulated_waiting_time["N3"], accumulated_waiting_time["N4"],
+            accumulated_waiting_time["N5"], accumulated_waiting_time["N6"],
+            accumulated_waiting_time["W1"], accumulated_waiting_time["W2"],
+            accumulated_waiting_time["E1"], accumulated_waiting_time["E2"],
+        )
     def _get_current_phase(self):
         one_hot_phases = np.zeros(8, dtype=np.float32)
         one_hot_phases[self.current_phase] = 1.0
@@ -328,59 +357,112 @@ class TrafficEnvironment(gym.Env):
 
 
 
+    # def _calculate_reward(self, observation, changed_phase: bool, rt: bool, phase_unchanged: bool):
+    #     queue_lengths = observation[0]
+    #     vehicle_counts = observation[1]
+    #     waiting_times = observation[2]
+
+    #     Beta_queue = -0.25
+    #     Beta_waiting = -0.25
+    #     Ct = -5  # penalty for changing phase
+    #     Cr = -10 # penalty for running too long in a green phase (120s)
+    #     Cv = -15 # penalty cho phase xanh không có tác dụng (tất cả queue_lengths và vehicle_counts đều không thay đổi)
+
+    #     reward = Beta_queue*np.sum(queue_lengths) + Beta_waiting*np.sum(waiting_times)
+        
+    #     if changed_phase:
+    #         reward += Ct
+
+    #     if rt:
+    #         reward += Cr
+        
+    #     # Hình phạt nặng nếu tất cả queue_lengths và vehicle_counts trong cụm phase đều không thay đổi
+    #     # (nghĩa là phase không có tác dụng, không giải quyết được vấn đề kẹt xe)
+    #     if phase_unchanged:
+    #         reward += Cv
+
+    #     # if self.current_phase == 0:
+    #     #     reward += 0.25
+    #     # elif self.current_phase == 2:
+    #     #     reward += 0.5
+    #     # elif self.current_phase == 4:
+    #     #     reward += 0.5
+    #     # elif self.current_phase == 6:
+    #     #     reward += 1
+    #     return reward   
+
+
     def _calculate_reward(self, observation, changed_phase: bool, rt: bool, phase_unchanged: bool):
         queue_lengths = observation[0]
         vehicle_counts = observation[1]
         waiting_times = observation[2]
 
-        Beta_queue = -0.25
-        Beta_waiting = -0.25
-        Ct = -5  # penalty for changing phase
-        Cr = -10 # penalty for running too long in a green phase (120s)
-        Cv = -15 # penalty cho phase xanh không có tác dụng (tất cả queue_lengths và vehicle_counts đều không thay đổi)
+        vehicle_counts = vehicle_counts * 50.0 + 1e-6
+        waiting_times = waiting_times * 3600.0
+        waiting_time_per_vehicle = waiting_times / vehicle_counts
+        waiting_time_per_vehicle = waiting_time_per_vehicle / 3600.0
 
-        reward = Beta_queue*np.sum(queue_lengths) + Beta_waiting*np.sum(waiting_times)
+        reward = -0.15 * np.sum(queue_lengths) + -0.5 * np.sum(waiting_time_per_vehicle)
         
         if changed_phase:
-            reward += Ct
+            reward += -5
 
         if rt:
-            reward += Cr
+            reward += -10
         
-        # Hình phạt nặng nếu tất cả queue_lengths và vehicle_counts trong cụm phase đều không thay đổi
-        # (nghĩa là phase không có tác dụng, không giải quyết được vấn đề kẹt xe)
         if phase_unchanged:
-            reward += Cv
+            reward += -15
 
-        # if self.current_phase == 0:
-        #     reward += 0.25
-        # elif self.current_phase == 2:
-        #     reward += 0.5
-        # elif self.current_phase == 4:
-        #     reward += 0.5
-        # elif self.current_phase == 6:
-        #     reward += 1
-        return reward   
+        return reward
+    def calculate_reward_v2(self, observation, changed_phase: bool, rt: bool, phase_unchanged: bool):
+        accumulated_waiting_time = self._get_accumulated_waiting_time()
+        vehicle_counts = self._get_vehicle_count()
+        queue_lengths = self._get_queue_length()
+
+        accumulated_waiting_time = np.array(accumulated_waiting_time, dtype=np.float32)
+        vehicle_counts = np.array(vehicle_counts, dtype=np.float32)
+        queue_lengths = np.array(queue_lengths, dtype=np.float32)
+
+        queue_lengths_normalized = queue_lengths / 80.0
+        accumulated_waiting_time_normalized = accumulated_waiting_time / 120.0
+
+        reward = -0.15 * np.sum(queue_lengths_normalized) + -0.5*np.sum(queue_lengths_normalized)
+
+        R_progressive = -0.15* np.sum(np.maximum(0, accumulated_waiting_time -120.0)**2)
+        print(f"R_progressive: {R_progressive}, R_overtime: {np.sum(np.maximum(0, accumulated_waiting_time -120.0))}")
+        return reward + R_progressive
     
 if __name__ == "__main__":
-    env = TrafficEnvironment(route_file='SumoCfg/test.rou.xml')
+    env = TrafficEnvironment(route_file='SumoCfg/train.rou.xml', delay=1000)
     env.reset()
     
     while True:  
         # action = env.action_space.sample()
         # os.system('cls')
         # action=np.random.randint(0, 4)
-        action=0
-        observation, reward, done, info = env.step(action)
+        action=1
+        for i in range(50):
+            traci.simulationStep()
+        # observation, reward, done, info = env.step(action)
+        done = traci.simulation.getMinExpectedNumber() == 0
+        traci.trafficlight.setPhase('C', 1)
         os.system('cls')
         # print(info[0][0])
         # print(info[0][1])
         # print(info[0][2])
         # print(info[0][3])
         # print(info[0][4])
-        print(info[1])
-        print(reward)
-
+        # print(info[1])
+        # print(reward)
+        print(env._get_accumulated_waiting_time())
+        print(env._get_queue_length())
+        print(env._get_vehicle_count())
+        print(env.calculate_reward_v2(observation=None, changed_phase=False, rt=False, phase_unchanged=False))
+        try:
+            veh_ids = traci.lane.getLastStepVehicleIDs('S1mp_to_C_1')
+            print(veh_ids[-1],traci.vehicle.getAccumulatedWaitingTime(veh_ids[-1]))
+        except Exception as e:
+            print(e)
         if done:
             break
         # os.system('cls')

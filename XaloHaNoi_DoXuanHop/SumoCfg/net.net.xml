@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2025-12-09 02:18:25 by Eclipse SUMO netedit Version 1.24.0
+<!-- generated on 2025-12-15 00:11:14 by Eclipse SUMO netedit Version 1.24.0
 <neteditConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/neteditConfiguration.xsd">
 
     <input>
-        <sumo-net-file value="D:\XaloHaNoi_DoXuanHop\SumoCfg\net.net.xml"/>
+        <sumo-net-file value="D:\RL_TrafficLightControl\XaloHaNoi_DoXuanHop\SumoCfg\net.net.xml"/>
     </input>
 
     <output>
-        <output-file value="D:\XaloHaNoi_DoXuanHop\SumoCfg\net.net.xml"/>
+        <output-file value="D:\RL_TrafficLightControl\XaloHaNoi_DoXuanHop\SumoCfg\net.net.xml"/>
     </output>
 
     <processing>
@@ -331,7 +331,7 @@
     <tlLogic id="C" type="static" programID="0" offset="0">
         <phase duration="30" state="GGGrrGGrrrrrrrrrrrGGGrrGGrrrrrrrrrrr"/>
         <phase duration="5"  state="yyyrryyrrrrrrrrrrryyyrryyrrrrrrrrrrr"/>
-        <phase duration="30" state="rrrrgrrrGGGGGrrrrrrrrrgrrrGGGGGrrrrr"/>
+        <phase duration="30" state="rrrrGrrrGGGGGrrrrrrrrrGrrrGGGGGrrrrr"/>
         <phase duration="5"  state="rrrryrrryyyyyrrrrrrrrryrrryyyyyrrrrr"/>
         <phase duration="15" state="rrrGrrrGrrrrrrrrrrrrrGrrrGrrrrrrrrrr"/>
         <phase duration="5"  state="rrryrrryrrrrrrrrrrrrryrrryrrrrrrrrrr"/>
@@ -343,7 +343,7 @@
         <request index="0"  response="0000000000000000000000110000001000" foes="0000000000000010000000110000001000" cont="0"/>
         <request index="1"  response="0000011000100000000000000000111000" foes="1111111111100010011111110000111000" cont="0"/>
         <request index="2"  response="1111111000011101100000110001111000" foes="1111111000011101111111110001111000" cont="0"/>
-        <request index="3"  response="0000000000000000000000110000000000" foes="0000000000000010000000110000000111" cont="0"/>
+        <request index="3"  response="0000000000000000000000000000000000" foes="0000000000000010000000110000000111" cont="0"/>
         <request index="4"  response="0000000000000000000000000000000000" foes="1111111111100010011111110000000110" cont="0"/>
         <request index="5"  response="0000000000000000000000000000000000" foes="1111111111100010011111110000000110" cont="0"/>
         <request index="6"  response="0000000000011000000000000000000000" foes="1111111000011001011111110000000100" cont="0"/>
@@ -360,7 +360,7 @@
         <request index="17" response="0000011000000100000000000000000000" foes="0000011000000100000000000000000100" cont="0"/>
         <request index="18" response="0000000000000100000000110001000000" foes="1111111000000100011111111111000100" cont="0"/>
         <request index="19" response="0000011000011100011111110000111011" foes="1111111000011100011111110000111011" cont="0"/>
-        <request index="20" response="0000011000000000000000000000000000" foes="0000011000000011100000000000000100" cont="0"/>
+        <request index="20" response="0000000000000000000000000000000000" foes="0000011000000011100000000000000100" cont="0"/>
         <request index="21" response="0000000000000000000000000000000000" foes="1111111000000010011111111111000100" cont="0"/>
         <request index="22" response="0000000000000000000000000000000000" foes="1111111000000010011111111111000100" cont="0"/>
         <request index="23" response="0000000000000000000000000000110000" foes="1111111000000000011111110000110010" cont="0"/>

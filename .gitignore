@@ -1,37 +1,6 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-
-# Data files
-*.pkl
-*.pt
-*.h5
-*.hdf5
-
-# Model files
-*.pt
-*.pth
-*.ckpt
-
-# Images
-*.png
-*.jpg
-*.jpeg
-*.gif
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
+Submission/
+.cursor
+XaloHaNoi_DoXuanHop/Pretrain/
+XaloHaNoi_DoXuanHop/__pycache__/
+XaloHaNoi_DoXuanHop/dqn_v2_small/
+XaloHaNoi_DoXuanHop/dqn_v2_multi_route/

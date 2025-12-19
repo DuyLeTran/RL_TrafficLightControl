@@ -45,7 +45,7 @@
 
            
     <!-- Truck type definition -->
-    <vType id="delivery" vClass="delivery" maxSpeed="25.0"
+    <vType id="delivery" vClass="delivery"
            accel="1.5" decel="3.0" minGap="4.0" tau="2.5" sigma="0.8" speedFactor="0.9" speedDev="0.05"
            carFollowModel="IDM" latAlignment="center" lcKeepRight="0" lcSpeedGain="1.0" lcPushy="0.6"
            jmIgnoreJunctionFoeProb="0.7" impatience="0.8"/>

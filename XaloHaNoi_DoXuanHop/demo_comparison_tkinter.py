@@ -42,13 +42,15 @@ def run_baseline_worker(config_file, route_file, use_penalty, metrics_queue, sto
             env = TrafficEnvironment(
                 config_file=config_file,
                 gui=True,
-                route_file=route_file
+                route_file=route_file,
+                step_length=1
             )
         else:
             env = TrafficEnvironmentNoPenalty(
                 config_file=config_file,
                 gui=True,
-                route_file=route_file
+                route_file=route_file,
+                step_length=1
             )
         
         # Override reset to use unique port and NOT auto-start
@@ -225,13 +227,15 @@ def run_agent_worker(config_file, route_file, use_penalty, model_path, metrics_q
             env = TrafficEnvironment(
                 config_file=config_file,
                 gui=True,
-                route_file=route_file
+                route_file=route_file,
+                step_length=1
             )
         else:
             env = TrafficEnvironmentNoPenalty(
                 config_file=config_file,
                 gui=True,
-                route_file=route_file
+                route_file=route_file,
+                step_length=1
             )
         
         # Override reset to use unique port and NOT auto-start

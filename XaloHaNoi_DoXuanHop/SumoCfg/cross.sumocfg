@@ -11,7 +11,7 @@
         
         <!-- Route file -->
         <!-- <route-files value="balance.rou.xml"/> -->
-        <route-files value="train.rou.xml"/>
+        <route-files value="train_small.rou.xml"/>
         
         <!-- Additional definitions (vTypes, etc.) -->
         <additional-files value="vtypes.add.xml"/>
