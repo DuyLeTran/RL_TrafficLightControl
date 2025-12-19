@@ -9,7 +9,7 @@ from stable_baselines3 import TD3
 from stable_baselines3.common.noise import NormalActionNoise
 from stable_baselines3.common.callbacks import BaseCallback
 
-from sumo_env_td3 import SumoTrafficEnvTD3
+from utils.sumo_env_td3 import SumoTrafficEnvTD3
 
 
 # =====================================================================

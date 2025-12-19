@@ -8,7 +8,7 @@
       type="car_vType"
       route="main_left_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="2"> 
    <param key="color" value="random"/>
@@ -19,7 +19,7 @@
       type="motorbike_vType"
       route="main_left_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="2"> 
    <param key="color" value="random"/>
@@ -29,7 +29,7 @@
       type="car_vType"
       route="main_right_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.5)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -39,7 +39,7 @@
       type="motorbike_vType"
       route="main_right_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -49,7 +49,7 @@
       type="car_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.8)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -59,7 +59,7 @@
       type="motorbike_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.5)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -69,7 +69,7 @@
       type="car_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.8)"
       departLane="1"> 
    <param key="color" value="random"/>
@@ -79,7 +79,7 @@
       type="motorbike_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.5)"
       departLane="1"> 
    <param key="color" value="random"/>
@@ -89,7 +89,7 @@
       type="car_vType"
       route="side_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.8)"
       departLane="random"> 
    <param key="color" value="random"/>
@@ -99,7 +99,7 @@
       type="motorbike_vType"
       route="side_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.5)"
       departLane="random"> 
    <param key="color" value="random"/>
@@ -111,7 +111,7 @@
       type="bus_vType"
       route="large_scale_vehicle_routes"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.1)"
       departLane="1"
       departPosLat="left"> 
@@ -123,7 +123,7 @@
       type="truck_vType"
       route="large_scale_vehicle_routes"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.2)"
       departLane="1"
       departPosLat="left"> 

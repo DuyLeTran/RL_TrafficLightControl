@@ -17,7 +17,7 @@ from .TrafficMetrics import TrafficMetrics
 import socket
 from contextlib import closing
 import asyncio
-
+from .scene_generator import _generate_random_scenarios
 
 # --- (Hãy đảm bảo biến môi trường SUMO_HOME đã được thiết lập) ---
 if 'SUMO_HOME' in os.environ:
@@ -33,10 +33,10 @@ class SumoEnv(gym.Env):
     Môi trường Gym cân bằng cho ngã tư - FIXED VERSION
     
     ### Cải tiến:
-    1. Reward function đơn giản, không mâu thuẫn
-    2. Penalty rõ ràng cho việc đổi đèn liên tục
-    3. Observation chuẩn hóa động (không clip)
-    4. Sử dụng delta metrics để đánh giá improvement
+    1.Reward function đơn giản, không mâu thuẫn
+    2.Penalty rõ ràng cho việc đổi đèn liên tục
+    3.Observation chuẩn hóa động (không clip)
+    4.Sử dụng delta metrics để đánh giá improvement
     """
     
     def __init__(self, sumocfg_path, 
@@ -55,7 +55,18 @@ class SumoEnv(gym.Env):
                  route_dir = None):
         
         super().__init__()
-        
+
+        self.phase_duration_history = {
+            0: [],  # Pha chính
+            1: [],  # Pha phụ
+            2: []   # Pha rẽ trái
+        }
+        self.phase_names = {
+            0: "Pha Chính",
+            1: "Pha Phụ", 
+            2: "Pha Rẽ Trái"
+        }
+        self.phase_start_time = 0.0  # Thời điểm phase hiện tại bắt đầu
         self.initialize_reset = False
 
         self.algo_name = algo_name
@@ -130,14 +141,14 @@ class SumoEnv(gym.Env):
         # Đường dẫn SUMO
         import shutil
 
-        # ... trong hàm __init__ ...
+        # ...trong hàm __init__ ...
         if gui:
             self.sumo_binary = shutil.which("sumo-gui") or os.path.join(os.environ['SUMO_HOME'], 'bin', 'sumo-gui')
         else:
             self.sumo_binary = shutil.which("sumo") or os.path.join(os.environ['SUMO_HOME'], 'bin', 'sumo')
 
         if not os.path.exists(self.sumo_binary) and not shutil.which("sumo"):
-            raise FileNotFoundError("Không tìm thấy SUMO binary. Hãy kiểm tra biến môi trường PATH hoặc SUMO_HOME.")
+            raise FileNotFoundError("Không tìm thấy SUMO binary.Hãy kiểm tra biến môi trường PATH hoặc SUMO_HOME.")
             
         
         # Pha đèn
@@ -245,6 +256,38 @@ class SumoEnv(gym.Env):
         print("✅ SumoEnv khởi tạo với observation space: 65 features (có flow metrics)")
         
 
+    def get_phase_statistics(self):
+        """Lấy thống kê phase durations để gửi cho dashboard"""
+        stats = {}
+        
+        for phase_idx in range(self.num_phases):
+            history = self.phase_duration_history[phase_idx]
+            
+            if len(history) > 0:
+                stats[phase_idx] = {
+                    'name': self.phase_names.get(phase_idx, f"Phase {phase_idx}"),
+                    'count': len(history),
+                    'last': history[-1],
+                    'avg': float(np.mean(history)),
+                    'min': float(np.min(history)),
+                    'max': float(np.max(history)),
+                    'std': float(np.std(history)) if len(history) > 1 else 0.0,
+                    'history': history[-20:]  # Lấy 20 lần gần nhất
+                }
+            else:
+                stats[phase_idx] = {
+                    'name': self.phase_names.get(phase_idx, f"Phase {phase_idx}"),
+                    'count': 0,
+                    'last': 0.0,
+                    'avg': 0.0,
+                    'min': 0.0,
+                    'max': 0.0,
+                    'std': 0.0,
+                    'history': []
+                }
+        
+        return stats
+
     def load_json(self, file_name="env_config.json", file_dir = None):
         """Load cấu hình kịch bản từ file JSON"""
         if file_dir is None:
@@ -259,163 +302,210 @@ class SumoEnv(gym.Env):
         return config
 
 
+
     def choice_scenario(self):
-        # 1. XỬ LÝ TEST MODE
+        """
+        Chọn scenario theo curriculum learning với khả năng tự tạo scenarios mới
+        """
+        # ========== 1.XỬ LÝ TEST MODE ==========
         if self.is_test:
-            # Lấy tập cuối, bài cuối
             group_keys = list(self.scenarios.keys())
             last_group = self.scenarios[group_keys[-1]]
             return [last_group[-1]], 0
 
-        # Danh sách các nhóm kịch bản được phép dùng hiện tại (List of Lists)
-        available_groups = [] 
+        # ========== 2.XÁC ĐỊNH CÁC NHÓM ĐƯỢC PHÉP DÙNG ==========
+        available_groups = []
         group_weights = []
 
-        # 2. XÁC ĐỊNH CÁC NHÓM ĐƯỢC PHÉP DÙNG (CURRICULUM)
         if self.clustering:
-            # Logic chuyển bài
+            # --- LOGIC CHUYỂN TẬP (CURRICULUM) ---
             current_group_data = self.scenarios[str(self.scenario_index)]
-            if not random:
+            
+            if self.random:
+                # Mode random: Chuyển tập khi đã chạy đủ số lần lặp
+                if self.scenario_repeat_record >= self.scenario_repeat:
+                    self.scenario_index += 1
+                    self.scenario_repeat = self.default_scenario_repeat + self.scenario_index
+                    self.scenario_repeat_record = 0
+                    print(f"\n🎯 [CURRICULUM] Unlocked Group {self.scenario_index}! Total groups: {self.scenario_index + 1}")
+            else:
+                # Mode sequential: Chuyển tập khi đã chạy hết các scenario trong group
                 if self.scene_index >= len(current_group_data):
                     self.scene_index = 0
-                    self.scenario_index += 1 # Mở khóa tập tiếp theo
-            else: 
-                if self.scenario_repeat_record > self.scenario_repeat:
                     self.scenario_index += 1
-                    self.scenario_repeat = self.default_scenario_repeat + self.scenario_index 
-                    self.scenario_repeat_record = 0
-                    
-
-            # Kiểm tra nếu đã học hết tất cả các tập -> Chuyển sang Random toàn bộ
+                    print(f"\n🎯 [CURRICULUM] Unlocked Group {self.scenario_index}! Total groups: {self.scenario_index + 1}")
+            
+            # Kiểm tra nếu đã học hết tất cả các tập
             if self.scenario_index >= len(self.scenarios):
+                print(f"\n🎓 [CURRICULUM COMPLETE] All {len(self.scenarios)} groups unlocked!")
+                print(f"🎲 [AUTO-GENERATION] Switching to auto-generated random scenarios mode.")
                 self.random = True
-                self.clustering = False # Tắt chế độ clustering
+                self.clustering = False
+                self.scenario_index = len(self.scenarios) - 1
+                
+                # BẬT CHẾ ĐỘ TỰ ĐỘNG TẠO SCENARIOS
+                if not hasattr(self, 'auto_generation_mode'):
+                    self.auto_generation_mode = True
+                    self.generated_scenarios = []
+                    print("✨ [AUTO-GEN] Initialized auto-generation mode")
             
-            # --- LOGIC CỘNG DỒN TẬP (ACCUMULATE) ---
-            # Lấy tất cả các tập từ 0 đến scenario_index hiện tại
-            # Ví dụ: scenario_index = 2 (đang ở tập 3), thì lấy tập 0, 1, 2
-            
-            # Reset available_groups
-            available_groups = []
-            
-            # Lấy danh sách key đã sort để đảm bảo thứ tự 0, 1, 2...
-            all_keys = sorted(list(self.scenarios.keys()), key=lambda x: int(x))
-            
-            # Nếu đang random toàn bộ thì lấy hết, nếu đang clustering thì lấy đến index hiện tại
-            max_index = self.scenario_index + 1
-            
-            # Gom các nhóm vào list
-            for i in range(max_index):
-                if i < len(all_keys):
-                    key = all_keys[i]
+            # --- CỘNG DỒN TẬP (ACCUMULATE) ---
+            if not getattr(self, 'auto_generation_mode', False):
+                all_keys = sorted(list(self.scenarios.keys()), key=lambda x: int(x))
+                max_index = min(self.scenario_index + 1, len(all_keys))
+                
+                for i in range(max_index):
+                    available_groups.append(self.scenarios[all_keys[i]])
+                
+                print(f"  📚 [CURRICULUM] Using groups 0-{max_index-1} (Total: {len(available_groups)} groups)")
+            else:
+                # MODE TỰ ĐỘNG TẠO: Dùng cả scenarios cũ + scenarios mới
+                for key in sorted(self.scenarios.keys(), key=lambda x: int(x)):
                     available_groups.append(self.scenarios[key])
+                
+                # Thêm nhóm scenarios tự động tạo
+                if len(self.generated_scenarios) > 0:
+                    available_groups.append(self.generated_scenarios)
+                
+                print(f"  🎲 [AUTO-GEN MODE] Using {len(available_groups)-1} original groups + 1 generated group")
 
         else:
-            # Nếu không clustering (mặc định), lấy tất cả các nhóm
+            # Không clustering: Lấy TẤT CẢ các nhóm
             for key in sorted(self.scenarios.keys(), key=lambda x: int(x)):
                 available_groups.append(self.scenarios[key])
+            print(f"  📚 [FULL MODE] Using all {len(available_groups)} groups")
 
-
-        # 3. TÍNH TRỌNG SỐ CHO CÁC NHÓM (GEOMETRIC WEIGHTS)
-        # Mục tiêu: Nhóm mới nhất (cuối list) có trọng số cao nhất
+        # ========== 3.TÍNH TRỌNG SỐ CHO CÁC NHÓM ==========
         num_groups = len(available_groups)
-        
-        
 
-        if num_groups > 0:
-            if self.weight_for_scenes:
-                # Fallback nếu không có group nào (không nên xảy ra)
-                available_groups = [value for value in self.scenarios.values()]
-                group_weights = self.weight_for_scenes
+        if num_groups == 0:
+            # Fallback
+            available_groups = [value for value in self.scenarios.values()]
+            group_weights = [1.0 / len(available_groups)] * len(available_groups)
+        elif self.weight_for_scenes:
+            # Dùng trọng số có sẵn
+            group_weights = self.weight_for_scenes[:num_groups]
+        else:
+            # Tính trọng số geometric
+            if getattr(self, 'auto_generation_mode', False) and len(self.generated_scenarios) > 0:
+                # Khi ở chế độ auto-gen: Ưu tiên scenarios mới (70%)
+                base_weight = 0.3 / (num_groups - 1) if num_groups > 1 else 0.3
+                group_weights = [base_weight] * (num_groups - 1) + [0.7]
             else:
+                # Logic geometric bình thường
+                weight_for_cluster = 0.5
                 weight_need_divide = 1.0
-                weight_for_cluster = 0.5 #len(all_keys)/(len(available_groups) + len(all_keys) - 1) # 1 -> 0.75 -> 0.6 -> 0.5
                 group_weights = []
-
+                
                 for i in range(num_groups):
-                    # Nếu là phần tử cuối cùng (cũ nhất trong vòng lặp ngược hoặc mới nhất tùy cách append)
-                    # Logic của bạn: Tính xuôi rồi reverse
                     if i == num_groups - 1:
-                        current_weight = weight_need_divide # Lấy nốt phần còn lại
+                        current_weight = weight_need_divide
                     else:
                         current_weight = weight_need_divide * weight_for_cluster
                         weight_need_divide -= current_weight
-                    
                     group_weights.append(current_weight)
                 
-                # Đảo ngược để tập mới nhất (ở cuối list available_groups) nhận trọng số lớn nhất
-                # Ví dụ 3 tập: [0.16, 0.24, 0.6] -> Tập index 2 có 60% cơ hội
                 group_weights.reverse()
-        else:
-            available_groups = self.full_scenarios
-            group_weights = [1]
 
-        # 4. CHỌN NHÓM & KỊCH BẢN
+        # Normalize weights
+        total_weight = sum(group_weights)
+        if total_weight > 0:
+            group_weights = [w / total_weight for w in group_weights]
+
+        print(f"  ⚖️  Group weights: {[f'{w:.3f}' for w in group_weights]}")
+
+        # ========== 4.CHỌN NHÓM & KỊCH BẢN ==========
         chosen_scenario_index = 0
-        current_scenario_list = [] # List kịch bản của nhóm được chọn
+        current_scenario_list = []
 
         if self.random:
-            # A. CHỌN NHÓM (GROUP) DỰA TRÊN TRỌNG SỐ
-            if len(available_groups) > 0:
-                # Chọn ra 1 list kịch bản từ available_groups
-                print(group_weights)
-                current_scenario_list = random.choices(
-                    available_groups, 
-                    weights=group_weights, 
-                    k=1
-                )[0]
-            
-            # B. CHỌN KỊCH BẢN (SCENARIO) TRONG NHÓM ĐÓ (Dựa trên flow_multiplier)
-            # (Logic này giữ nguyên như cũ của bạn)
-            if self.last_scenarios_use is None or self.last_scenarios_use != current_scenario_list:
-                total_rate = sum(s["flow_multiplier"] for s in current_scenario_list)
-                self.scenarios_spawn_rate = [s["flow_multiplier"] / total_rate for s in current_scenario_list]
-                self.current_scenarios_spawn_rate = self.scenarios_spawn_rate.copy()
-                self.scenario_repeat_record = 0
-
-            chosen_scenario_index = random.choices(
-                list(range(len(current_scenario_list))), 
-                weights=self.current_scenarios_spawn_rate, 
+            # --- MODE RANDOM ---
+            # A.Chọn NHÓM dựa trên trọng số
+            selected_group_idx = random.choices(
+                list(range(len(available_groups))),
+                weights=group_weights,
                 k=1
             )[0]
+            current_scenario_list = available_groups[selected_group_idx]
             
-
-            self.current_scenarios_spawn_rate[chosen_scenario_index] = 0
-            self.current_scenarios_spawn_rate = self.scenarios_spawn_rate.copy()
+            # B.Nếu là nhóm auto-generated và đang rỗng, tạo scenarios mới
+            if (getattr(self, 'auto_generation_mode', False) and 
+                selected_group_idx == len(available_groups) - 1 and 
+                len(current_scenario_list) == 0):
+                
+                print("  🔄 [AUTO-GEN] Generating new random scenarios...")
+                current_scenario_list = _generate_random_scenarios()
+                self.generated_scenarios = current_scenario_list
+            
+            # C.Chọn SCENARIO trong nhóm dựa trên flow_multiplier
+            if len(current_scenario_list) > 0:
+                if self.last_scenarios_use is None or self.last_scenarios_use != current_scenario_list:
+                    # Tính lại trọng số cho nhóm mới
+                    total_rate = sum(s["flow_multiplier"] for s in current_scenario_list)
+                    self.scenarios_spawn_rate = [s["flow_multiplier"] / total_rate for s in current_scenario_list]
+                    self.current_scenarios_spawn_rate = self.scenarios_spawn_rate.copy()
+                
+                chosen_scenario_index = random.choices(
+                    list(range(len(current_scenario_list))),
+                    weights=self.current_scenarios_spawn_rate,
+                    k=1
+                )[0]
+                
+                # Reset trọng số của scenario đã chọn
+                self.current_scenarios_spawn_rate[chosen_scenario_index] = 0
+                if sum(self.current_scenarios_spawn_rate) == 0:
+                    self.current_scenarios_spawn_rate = self.scenarios_spawn_rate.copy()
+                    
+                    # Nếu đã chọn hết scenarios trong nhóm auto-gen, tạo batch mới
+                    if (getattr(self, 'auto_generation_mode', False) and 
+                        selected_group_idx == len(available_groups) - 1):
+                        print("  🔄 [AUTO-GEN] Refreshing scenario pool...")
+                        self.generated_scenarios = _generate_random_scenarios()
+            else:
+                # Fallback nếu không có scenario nào
+                chosen_scenario_index = 0
+            
             self.scenario_repeat_record += 1
+            
+            is_generated = (getattr(self, 'auto_generation_mode', False) and 
+                        selected_group_idx == len(available_groups) - 1)
+            group_label = "🎲GENERATED" if is_generated else f"Group {selected_group_idx}"
+            print(f"  ✅ Chosen: {group_label} | Scenario {chosen_scenario_index}/{len(current_scenario_list)-1}")
 
         else:
-            # LOGIC TUẦN TỰ (Sequential)
-            # Nếu chạy tuần tự, ta chỉ quan tâm nhóm hiện tại (nhóm mới nhất)
-            # Hoặc logic của bạn muốn chạy tuần tự qua tất cả các nhóm đã mở?
-            # Tạm thời để logic: Chạy tuần tự trong nhóm MỚI NHẤT
-            current_scenario_list = available_groups[-1] # Lấy nhóm cuối cùng
-            
+            # --- MODE SEQUENTIAL ---
+            current_scenario_list = available_groups[-1]
             chosen_scenario_index = self.scene_index % len(current_scenario_list)
             
             self.scenario_repeat_record += 1
-            if self.scenario_repeat_record > self.scenario_repeat:
+            if self.scenario_repeat_record >= self.scenario_repeat:
                 self.scene_index += 1
                 self.scenario_repeat_record = 0
-        
+            
+            print(f"  ✅ Sequential: Group {len(available_groups)-1} | Scenario {chosen_scenario_index}/{len(current_scenario_list)-1} | Repeat {self.scenario_repeat_record}/{self.scenario_repeat}")
+
         # Lưu trạng thái
         self.last_scenarios_use = current_scenario_list
-        
-        print(f"  → Chosen Group Index: {len(available_groups)-1} | Scenario Index: {chosen_scenario_index}")
-        
+
         return current_scenario_list, chosen_scenario_index
-    
+
+
     def _start_sumo(self):
         """Khởi động SUMO với port tự động và Label riêng biệt"""
         self.port = find_free_port(self.port_seed)
         
-        # 1. Đặt tên Label duy nhất (Ví dụ: sumo_65840)
+        # 1.Đặt tên Label duy nhất (Ví dụ: sumo_65840)
         self.label = f"sumo_{self.port}"
 
         # Kiểm tra file cấu hình
         if not os.path.exists(self.sumocfg_path):
             raise FileNotFoundError(f"❌ File SUMO config không tồn tại: {self.sumocfg_path}")
 
+        step_length = "0.1"
+        if not self.is_test:
+            step_length = "1"
+
+        print("step length: ", step_length)
         # Cấu hình lệnh chạy
         sumo_cmd = [
             self.sumo_binary,
@@ -426,6 +516,7 @@ class SumoEnv(gym.Env):
             "--time-to-teleport", "-1",
             "--collision.action", "warn",
             "--start", "true",
+            "--step-length", "1",
             "--waiting-time-memory", "10000",
             "--quit-on-end", "true", # Quan trọng: Không để SUMO tự tắt
         ]
@@ -442,16 +533,19 @@ class SumoEnv(gym.Env):
         
         # Xử lý Route file
         config_dir = os.path.dirname(os.path.abspath(self.sumocfg_path))
+        
         if self.route_dir:
             route_file = self.route_dir
         else:
             self.scenario_use, self.scenario_chosen_index = self.choice_scenario() 
             route_file = self.scenario_use[self.scenario_chosen_index]['route_file']
         
+        
         if not os.path.isabs(route_file):
             route_file = os.path.join(config_dir, route_file)
             
-        if os.path.exists(route_file) and not self.is_test:
+        if os.path.exists(route_file):
+            print("route_file: ", route_file)
             sumo_cmd.extend(["--route-files", route_file])
 
         if self.seed is not None:
@@ -491,17 +585,12 @@ class SumoEnv(gym.Env):
             
                 
 
+    # Tìm và SỬA method reset() trong class SumoEnv
+
     def reset(self, seed=None, options=None):
-        """Reset môi trường"""
+        """Reset môi trường - FIXED VERSION"""
         super().reset(seed=seed)
         
-        # if seed is not None:
-        #     self.seed = seed
-        #     np.random.seed(seed)
-        #     random.seed(seed)
-         
-        
-
         # Đóng kết nối cũ
         try:
             if hasattr(self, 'label'):
@@ -511,7 +600,6 @@ class SumoEnv(gym.Env):
         except:
             pass
 
-
         try:
             if hasattr(self, "sumo_process") and self.sumo_process:
                 self.sumo_process.kill()
@@ -520,11 +608,9 @@ class SumoEnv(gym.Env):
         except:
             pass
 
-        
-        if self.is_test and self.initialize_reset:
-            return np.zeros(self.observation_space.shape), {}
-    
-
+        # XÓA ĐOẠN NÀY - Đây là nguyên nhân gây lỗi! 
+        # if self.is_test and self.initialize_reset:
+        #     return np.zeros(self.observation_space.shape), {}
 
         time.sleep(1.0)
         self.num_episode += 1
@@ -532,36 +618,47 @@ class SumoEnv(gym.Env):
         if hasattr(self, 'label'):
             traci.switch(self.label)
         time.sleep(1.0)
+        
         # Đặt pha ban đầu
-
         try:
             traci.trafficlight.setRedYellowGreenState(self.tls_id, self.green_phases[0])
             self.current_phase_index = 0
             self.last_phase_change_time = traci.simulation.getTime()
-            self.phase_change_count = 0  # ← RESET counter
+            self.phase_change_count = 0
         except traci.exceptions.FatalTraCIError as e:
             raise RuntimeError(f"TraCI không sẵn sàng: {e}")
         
         self.vehicle_detail = self.traffic_metrics._get_vehicle_detail(self.branches)
         self._run_sim_steps(self.Green_start_time)
 
+
+        try:
+            traci.trafficlight.setRedYellowGreenState(self.tls_id, self.green_phases[0])
+            self.current_phase_index = 0
+            self.last_phase_change_time = traci.simulation.getTime()
+            self.phase_change_count = 0
+            
+            # ✅ INIT phase_start_time
+            self.phase_start_time = self.last_phase_change_time  # THÊM dòng này
+            
+        except traci.exceptions.FatalTraCIError as e:
+            raise RuntimeError(f"TraCI không sẵn sàng: {e}")
+
         # Reset metrics
         self.last_metrics = {
             'total_waiting_time': 0.0,
             'total_vehicles': 0,
-            'main_halting': 0,
+            'main_halting':  0,
             'side_halting': 0,
             'side_wait_time': 0.0,
         }
 
-                # Reset flow tracking
-        self.last_branch_vehicle_counts = [0] * 6  # Reset về 0 cho tất cả 6 branches
+        # Reset flow tracking
+        self.last_branch_vehicle_counts = [0] * 6
         self.last_measurement_time = traci.simulation.getTime()
-        
-
         print("🔄 Flow metrics tracking reset")
 
-        self.last_action = 0  # ← RESET
+        self.last_action = 0
 
         # Reset history tracking
         self.phase_history.clear()
@@ -570,12 +667,9 @@ class SumoEnv(gym.Env):
             self.phase_metrics_history[phase_idx].clear()
         self.reward_component_history.clear()
         self.phase_effectiveness = {0: [], 1: [], 2: []}
-
         print("🔄 History tracking reset")
 
-
         # Reset tracking
- 
         self.phase_durations = [0.0, 0.0, 0.0]
         self.phase_step_counts = [0, 0, 0]
         self.previous_phase = 0
@@ -585,18 +679,31 @@ class SumoEnv(gym.Env):
         self.last_step_metrics = {
             'waiting_time': 0.0,
             'vehicles': 0,
-            'halting': 0,
+            'halting':  0,
         }
         self.waiting_manager.reset()
         self.scenario_name = None
         self.vehicle_detail = self.traffic_metrics._get_vehicle_detail(self.branches)
+        
+        # QUAN TRỌNG: Trả về observation với đúng shape (65,)
+        # VecFrameStack sẽ tự động stack thành (195,)
         obs = self._get_state()
         
-        # if self.is_evaluate:
-        #     print("-"*66)
-        #     print(f"\n{'Step':<10} | {'Keep (steps)':<12} | {'Phase':<10} | {'Completed':<12} | {'Avg Wait':<12}| {'Reward':<10}")
+        # Đảm bảo obs có đúng dtype và shape
+        obs = np.asarray(obs, dtype=np.float32).flatten()
+        
+        # Verify shape
+        expected_shape = self.observation_space.shape[0]  # 65
+        if obs.shape[0] != expected_shape: 
+            print(f"⚠️ Warning: obs shape {obs.shape} != expected {expected_shape}, padding/truncating")
+            if obs.shape[0] < expected_shape:
+                obs = np.pad(obs, (0, expected_shape - obs.shape[0]), mode='constant')
+            else:
+                obs = obs[: expected_shape]
+        
         self.initialize_reset = True
         return obs, {}
+
 
     def _run_sim_steps(self, duration_sec):
         """
@@ -618,40 +725,40 @@ class SumoEnv(gym.Env):
 
         for step_idx in range(num_steps):
             try:
-                # 1. Tính reward định kỳ (nếu là baseline test)
+                # 1.Tính reward định kỳ (nếu là baseline test)
                 # if self.base_line_test and step_idx % step_reward_interval == 0:
                 #     self._calculate_reward()
 
-                # 2. CHECK: SUMO còn hoạt động không?
+                # 2.CHECK: SUMO còn hoạt động không?
                 if not traci.isLoaded():
                     print(f"⚠️ SUMO connection lost at step {step_idx}")
                     return True  # Báo dừng ngay
 
-                # 3. CHECK: Còn xe không? (Dùng hàm trực tiếp của TraCI để chính xác)
+                # 3.CHECK: Còn xe không? (Dùng hàm trực tiếp của TraCI để chính xác)
                 # getIDCount: số xe đang chạy trên mạng lưới
                 # getMinExpectedNumber: số xe sắp sinh ra
                 
                 vehs_on_network = traci.vehicle.getIDCount()
                 min_expected = traci.simulation.getMinExpectedNumber()
 
-                if vehs_on_network == 0 and min_expected <= 0:
+                if vehs_on_network == 0 and min_expected <= 1:
                     # Double check với self.vehicle_detail nếu cần, nhưng ưu tiên traci
                     try:
                         if self.is_evaluate:
                             m = self.traffic_metrics.get_summary()
                             print(f"\n🏁 Episode finished (No vehicles) - Total Reward: {self.total_reward:.2f}")
                             self.traffic_metrics.print_summary(f"RL-{self.algo_name.upper()}", m)
-                            self.traffic_metrics.save_data_to_csv(filename=f"results/{self.algo_name}.csv")
+                            self.traffic_metrics.save_data_to_csv(filename=f"results/Three_phase_inter/{self.algo_name}.csv")
                     except:
                         pass
                         
                     print(f"✅ No more vehicles, stopping phase early.")
                     return True  # -> Báo hiệu STOP sớm cho hàm step
 
-                # 4. Chạy 1 bước mô phỏng
+                # 4.Chạy 1 bước mô phỏng
                 traci.simulation.step()
 
-                # 5. Xử lý xe bị kẹt (Stuck vehicle handling)
+                # 5.Xử lý xe bị kẹt (Stuck vehicle handling)
                 current_time = traci.simulation.getTime()
                 if self.stuck_handler.should_check(current_time):
                     stuck_result = self.stuck_handler.handle_all_stuck_vehicles(
@@ -715,6 +822,27 @@ class SumoEnv(gym.Env):
 
         time_in_phase = current_time - self.last_phase_change_time
         phase_changed = (new_phase_index != self.current_phase_index)
+    
+        # THÊM: Nếu đổi phase, lưu duration của phase cũ
+        if phase_changed and hasattr(self, 'phase_start_time'):
+            try:
+                current_time = traci.simulation.getTime()
+                duration = current_time - self.phase_start_time
+                
+                # Chỉ lưu nếu duration hợp lý (>= 5s)
+                if duration >= 5.0:
+                    old_phase_idx = self.current_phase_index
+                    self.phase_duration_history[old_phase_idx].append(duration)
+                    
+                    # Giới hạn history size
+                    if len(self.phase_duration_history[old_phase_idx]) > 100:
+                        self.phase_duration_history[old_phase_idx].pop(0)
+                
+                # Reset start time cho phase mới
+                self.phase_start_time = current_time
+            except:
+                pass
+
 
         # Biến cờ check xem có cần dừng sớm không
         stop_early = False
@@ -796,14 +924,7 @@ class SumoEnv(gym.Env):
             truncated = False
             sim_time = 0
 
-        info = {
-            "simulation_time": sim_time,
-            "phase_changes": self.phase_change_count,
-            "time_in_phase": time_in_phase,
-            "phase_changed": phase_changed,
-        }
     
-
         
         # --- LOGGING VÀ METRICS ---
         if self.is_evaluate:
@@ -820,7 +941,7 @@ class SumoEnv(gym.Env):
             if done: 
                 print(f"\n🏁 Episode finished - Total Reward: {reward:.2f}")
                 self.traffic_metrics.print_summary(f"RL-{self.algo_name.upper()}", m)
-                self.traffic_metrics.save_data_to_csv(filename=f"results/{self.algo_name}.csv")
+                self.traffic_metrics.save_data_to_csv(filename=f"results/Three_phase_inter/{self.algo_name}.csv")
             # else:
             #     current_phase = self.current_phase_index
             #     print(f"{self.total_step:<10} | {self.steps_since_change:<12} | {current_phase:<10} | {m['arrived_vehicles']:<12} | "
@@ -879,9 +1000,12 @@ class SumoEnv(gym.Env):
             'simulation_time': current_time,
             'total_waiting_time': 0.0,
             'max_waiting_time': 0.0,
+            'avg_waiting_time': 0.0,
             'total_halting': 0,
-            'current_phase': self.current_phase_index
+            'current_phase': self.current_phase_index,
+            'phase_stats': self.get_phase_statistics()  # ✅ LUÔN gửi phase_stats
         }
+
         
         # Nếu có vehicle_detail, extract metrics
         if hasattr(self, 'vehicle_detail') and self.vehicle_detail:
@@ -890,9 +1014,9 @@ class SumoEnv(gym.Env):
             
             info['total_waiting_time'] = sum(b['waiting_time'] for b in branch_metrics)
             info['max_waiting_time'] = traffic_metrics['max_waiting_time']
-            info['total_halting'] = sum(b['halting'] for b in branch_metrics)
-
-
+            info['total_halting'] = sum(b['total_halting'] for b in branch_metrics)
+            info['avg_waiting_time'] = traffic_metrics['avg_waiting_time']
+            #print("avg_waiting_time: ", info['avg_waiting_time'], traffic_metrics['avg_waiting_time'])
         return observation, reward, done, truncated, info
 
 
@@ -916,7 +1040,7 @@ class SumoEnv(gym.Env):
         for branch_metric in branch_metrics:
             state_features.extend([
                 branch_metric['vehicles'], # tổng branch số xe: 6 branch
-                branch_metric['halting'], # tổng xe chờ < 0,1m/s
+                branch_metric['total_halting'], # tổng xe chờ < 0,1m/s
                 branch_metric['waiting_time'], # thời gian đợi,tổng thời gian đợi branch
                 branch_metric['speed'],
                 branch_metric['max_wait']
@@ -929,213 +1053,310 @@ class SumoEnv(gym.Env):
 
         return observation 
 
-
-    def _calculate_reward(self, phase_changed = None, time_in_phase = None, done = False, penalty_invalid = False):
-        # === Reward components ===
+    def _calculate_reward(self, phase_changed=None, time_in_phase=None, done=False, penalty_invalid=False):
+        """
+        Reward V3 - GIẢM DAO ĐỘNG, tăng ổn định
         
-        THROUGHPUT_REWARD = 0.2
-        FREE_SPACE_BONUS = 0.001
-        #WAIT_REDUCE_BONUS = 0.005
-
-
-
-        # === Penalty components ===
-        WAITING_TIME_PENALTY = -0.002
-        MAX_WAITING_TIME_PENALTY = 0.1
-        EMPTY_TIME_PENALTY = -0.3
-        HALTING_PENALTY = -0.005
-        #INVALID_CHANGE_PENALTY = -2.0
-        PHASE_CHANGED_PENALTY = -5.0 
-
+        Cải tiến:
+        1. Tăng STABILITY_BONUS để khuyến khích giữ phase lâu hơn
+        2. Thêm CONSISTENCY_BONUS khi duration gần target
+        3. Giảm PHASE_CHANGE_PENALTY để không quá khắt khe
+        4. Smooth hóa max_wait penalty
+        """
+        
+        # ========================================
+        # REWARD COMPONENTS (TĂNG stability)
+        # ========================================
+        THROUGHPUT_REWARD = 1.0
+        
+        # ✅ TĂNG từ 0.5 → 0.8 (khuyến khích giữ phase mạnh hơn)
+        STABILITY_BONUS = 10
+        
+        # ✅ TĂNG từ 5.0 → 8.0 (bonus lớn hơn khi đạt target)
+        OPTIMAL_DURATION_BONUS = 8.0
+        
+        # ✅ THÊM: Bonus mới cho consistency
+        CONSISTENCY_BONUS = 3.0  # Khi duration gần với avg của phase
+        
+        REDUCE_WAIT_BONUS = 3.0
+        
+        # ========================================
+        # PENALTY COMPONENTS (GIẢM khắt khe)
+        # ========================================
+        WAITING_TIME_PENALTY = -0.0005
+        
+        # Max wait penalty - SMOOTH hơn
+        MAX_WAIT_THRESHOLD_1 = 100.0   # Tăng từ 60 → 90s (dễ dãi hơn)
+        MAX_WAIT_PENALTY_1 = -0.01    # Giảm từ -0.05 → -0.03
+        
+        MAX_WAIT_THRESHOLD_2 = 200.0
+        MAX_WAIT_PENALTY_2 = -0.2    # Giảm từ -0.2 → -0.15
+        
+        MAX_WAIT_THRESHOLD_3 = 400.0
+        MAX_WAIT_PENALTY_3 = -0.4     # Giảm từ -0.4 → -0.3
+        
+        EMPTY_TIME_PENALTY = -2.0
+        HALTING_PENALTY = -0.2
+        
+        # ✅ GIẢM phase change penalty
+        PHASE_CHANGE_PENALTY_BASE = -8.0      # Giảm từ -8.0 → -5.0
+        EARLY_CHANGE_MULTIPLIER = 3.0         # Giảm từ 3.0 → 2.0
+        
+        MIN_PHASE_DURATION = 5
+        VERY_EARLY_CHANGE_PENALTY = -20.0     # Giảm từ -20.0 → -15.0
+        
+        # ========================================
+        # TARGET DURATIONS (cho consistency bonus)
+        # ========================================
+        PHASE_TARGET_DURATIONS = {
+            0: 40.0,  # Pha Chính: target 30s
+            1: 20.0,  # Pha Phụ: target 22s
+            2: 15.0   # Pha Rẽ Trái: target 20s
+        }
+        
+        # Initialize variables
+        stable_reward = 0.0
+        optimal_duration_bonus = 0.0
+        consistency_bonus = 0.0  # ✅ THÊM biến mới
         penalty_waiting_time = 0.0
-        max_waiting_calc = 0.0
         empty_penalty = 0.0
         halting_penalty = 0.0
-        total_reward = 0.0
         phase_changed_penalty = 0.0
-        #wait_reduce_bonus = 0.0
-        invalid_phase_change_penalty = 0.0
+        max_waiting_penalty = 0.0
+        reward_throughput = 0.0
+        
         max_waiting = 0.0
         total_halting = 0
         num_throughput_vehicle = 0
-
-        reward_throughput = 0.0
 
         try:
             if not hasattr(self, "empty_time"):
                 self.empty_time = 0.0
 
-
-            
             # Lấy thông tin xe
-            branch_metrics, _, current_vehicle_ids, vehicle_details, phase_waiting_times, current_phase_vehicle_ids, total_wait_time, _, total_halting_depth, total_lane_length, _ = self.vehicle_detail
+            branch_metrics, _, current_vehicle_ids, vehicle_details, phase_waiting_times, \
+            current_phase_vehicle_ids, total_wait_time, _, total_halting_depth, total_lane_length, _ = self.vehicle_detail
 
+            # ========================================
+            # 1. PHASE CHANGE PENALTY (GIẢM khắt khe)
+            # ========================================
             if phase_changed:
-                if self.steps_last_step_phase < 5:
-                    # Phạt lũy tiến: Càng đổi sớm càng phạt nặng
-                    # Ví dụ: Mới chạy 1 step đã đổi -> Phạt gấp 3
-                    # Chạy 3 step mới đổi -> Phạt gấp 1
-                    severity = (5 - self.steps_last_step_phase) 
-                    phase_changed_penalty = PHASE_CHANGED_PENALTY * severity # -5.0 * 3 = -15.0
+                if self.steps_last_step_phase <= MIN_PHASE_DURATION:
+                    phase_changed_penalty = VERY_EARLY_CHANGE_PENALTY
+                elif self.steps_last_step_phase <= 7:
+                    severity = (7 - self.steps_last_step_phase)
+                    phase_changed_penalty = PHASE_CHANGE_PENALTY_BASE * (1 + severity * EARLY_CHANGE_MULTIPLIER)
+                elif self.steps_last_step_phase <= 11:
+                    phase_changed_penalty = PHASE_CHANGE_PENALTY_BASE
                 else:
-                    # Vẫn phạt nhẹ việc đổi pha để khuyến khích sự ổn định (Option)
-                    phase_changed_penalty = -2.0
-
-            # accumulate waiting time , obs : 
-
-            # 5, 0, 5
-            # 10, 0 , 10
-            # 0 , 15, 15 => là xã của đường phụ chả đường chỉnh 
-            # mỗi xe, mỗi phase -> 2 + 2 + 2 = 8^2 = 64, 2 + 2 = 4^2 = 16
-            # mỗi xe: 2^2 + 2^2 + 2^2 = 12 => 8 
-            # cái đường chính, mỗi lần tăng ít, nhựng lớn => mũ bả đường phụ 2^3 = 8 => tăng nhanh ? thúc mô hình đổi nhanh ? ^3 ? waiting > phase_change 
-            # 1 phase 
-
-            weak_bonus = 1.0
-            if self.current_phase_index != 0:
-                weak_bonus = 3.0
-
-            # === TÍNH THROUGHPUT ===
-            if hasattr(self, 'last_vehicle_ids'):
-                vehicles_passed_set = self.last_vehicle_ids[self.current_phase_index] - current_phase_vehicle_ids[self.current_phase_index]
-                num_throughput_vehicle = len(vehicles_passed_set)
-                
-                reward_throughput = num_throughput_vehicle * THROUGHPUT_REWARD * weak_bonus
-            # Tính free space in traffic
+                    # ✅ GIẢM penalty khi đổi sau 30s
+                    phase_changed_penalty = PHASE_CHANGE_PENALTY_BASE * 0.3  # Giảm từ 0.5 → 0.3
             
+            # ========================================
+            # 2. STABILITY BONUS (TĂNG mạnh)
+            # ========================================
+            if not phase_changed:
+                if self.steps_since_change <= 5:
+                    penal_steps = 5 - self.steps_since_change 
+                    stable_reward = -STABILITY_BONUS * penal_steps
+                    stable_reward = max(stable_reward, -50.0)  # Tăng cap từ 20 → 25
 
-            # TÍNH TOÁN MAX WAITING TIME PENALTY
+                if self.steps_since_change > 5:
+                    bonus_steps = self.steps_since_change - 3
+                    stable_reward = STABILITY_BONUS * bonus_steps
+                    stable_reward = min(stable_reward, 25.0)  # Tăng cap từ 20 → 25
+                
+                # Optimal duration bonus (20-40s)
+                if 20 <= self.steps_since_change <= 40:
+                    distance_from_optimal = abs(30 - self.steps_since_change)
+                    optimal_factor = 1.0 - (distance_from_optimal / 10.0)
+                    optimal_duration_bonus = OPTIMAL_DURATION_BONUS * optimal_factor
+            
+            # ========================================
+            # 3. ✅ CONSISTENCY BONUS (MỚI)
+            # ========================================
+            # Tính average duration của phase hiện tại
+            if phase_changed and hasattr(self, 'phase_duration_history'):
+                old_phase_idx = self.previous_phase if hasattr(self, 'previous_phase') else self.current_phase_index
+                history = self.phase_duration_history.get(old_phase_idx, [])
+                
+                if len(history) >= 3:  # Cần ít nhất 3 mẫu
+                    avg_duration = np.mean(history[-5:])  # Trung bình 5 lần gần nhất
+                    target_duration = PHASE_TARGET_DURATIONS.get(old_phase_idx, 25.0)
+                    
+                    # Tính độ lệch so với target
+                    deviation = abs(self.steps_last_step_phase * 5 - target_duration)
+                    
+                    # Bonus tỷ lệ nghịch với độ lệch
+                    if deviation < 5.0:  # Chênh < 5s
+                        consistency_factor = (5.0 - deviation) / 5.0
+                        consistency_bonus = CONSISTENCY_BONUS * consistency_factor
+                        
+                        # Extra bonus nếu rất gần target (chênh < 2s)
+                        if deviation < 2.0:
+                            consistency_bonus *= 1.5
+            
+            # ========================================
+            # 4. THROUGHPUT REWARD
+            # ========================================
+            # ✅ TĂNG weight cho Pha Chính
+            throughput_multiplier = 1.2 if self.current_phase_index == 0 else 1.0
+
+            if hasattr(self, 'last_vehicle_ids'):
+                vehicles_passed_set = self.last_vehicle_ids[self.current_phase_index] - \
+                                    current_phase_vehicle_ids[self.current_phase_index]
+                num_throughput_vehicle = len(vehicles_passed_set)
+                reward_throughput = num_throughput_vehicle * THROUGHPUT_REWARD * throughput_multiplier
+
+            # ========================================
+            # 5. MAX WAITING TIME PENALTY (SMOOTH hơn)
+            # ========================================
             total_wait = 0
             for phase_idx in range(3):
+                if len(phase_waiting_times[phase_idx]) > 0:
+                    phase_max = max(phase_waiting_times[phase_idx])
+                    if max_waiting < phase_max:
+                        max_waiting = phase_max
+
+                current_total_wait = sum(phase_waiting_times[phase_idx])
+                total_wait += current_total_wait 
                 
-                if len(phase_waiting_times[phase_idx]) > 0 and max_waiting < max(phase_waiting_times[phase_idx]):
-                    max_waiting = max(phase_waiting_times[phase_idx])
-                total_wait += sum(phase_waiting_times[phase_idx]) 
+                if current_total_wait > 8000:
+                    total_wait += (current_total_wait - 8000) * 2
 
-            
-            if phase_changed:
-                new_wait = max(0.0, max_waiting - 5.0) 
-            else:
-                new_wait = max_waiting
+            # ✅ SMOOTH penalty (dễ dãi hơn ở các ngưỡng thấp)
+            if max_waiting > MAX_WAIT_THRESHOLD_1:
+                exceed_1 = min(max_waiting - MAX_WAIT_THRESHOLD_1, 
+                            MAX_WAIT_THRESHOLD_2 - MAX_WAIT_THRESHOLD_1)
+                max_waiting_penalty += exceed_1 * MAX_WAIT_PENALTY_1
+                
+            if max_waiting > MAX_WAIT_THRESHOLD_2:
+                exceed_2 = min(max_waiting - MAX_WAIT_THRESHOLD_2,
+                            MAX_WAIT_THRESHOLD_3 - MAX_WAIT_THRESHOLD_2)
+                max_waiting_penalty += exceed_2 * MAX_WAIT_PENALTY_2
+                
+            if max_waiting > MAX_WAIT_THRESHOLD_3:
+                exceed_3 = max_waiting - MAX_WAIT_THRESHOLD_3
+                max_waiting_penalty += exceed_3 * MAX_WAIT_PENALTY_3
 
-
+            # Bonus khi giảm được max_wait
             if not hasattr(self, "old_wait"):
                 self.old_wait = 0
+                
+            if max_waiting < self.old_wait:
+                reduction = self.old_wait - max_waiting
+                reduction_bonus = REDUCE_WAIT_BONUS * (reduction / 30.0)
+                max_waiting_penalty += reduction_bonus
 
-            max_waiting_calc = self.old_wait**1.2 - new_wait**1.2 # 2-1 = 1, 101 - 100 = 1? 2^2 = 4 - 1 
-            #print(max_waiting_calc, self.old_wait, new_wait)
             self.old_wait = max_waiting
+            max_waiting_penalty = np.clip(max_waiting_penalty, -80, 30)
 
-            max_waiting_penalty = min(100, max_waiting_calc * MAX_WAITING_TIME_PENALTY)
-            total_wait_pen = min(100, total_wait * WAITING_TIME_PENALTY)
+            # ========================================
+            # 6. TOTAL WAITING TIME PENALTY
+            # ========================================
+            raw_total_wait = total_wait * WAITING_TIME_PENALTY
+            total_wait_pen = np.clip(raw_total_wait, -50, 0)
+            penalty_waiting_time = total_wait_pen + max_waiting_penalty
 
-            penalty_waiting_time =   total_wait_pen + max_waiting_penalty 
-            #print(max_waiting_penalty, max_waiting_calc, MAX_WAITING_TIME_PENALTY)
-            #multi_waiting_time = -1 * (abs(penalty_waiting_time) ** 1.1)
-
-            total_halting = sum([b['halting'] for b in branch_metrics])
-        
+            # ========================================
+            # 7. HALTING PENALTY
+            # ========================================
+            total_halting = sum([b['total_halting'] for b in branch_metrics])
+            
             if not hasattr(self, "old_total_halting"):
-                self.old_total_halting = 0 
+                self.old_total_halting = 0
 
-            total_halting_calc = self.old_total_halting**1.1 - total_halting**1.1
+            if total_halting > 40:
+                halting_penalty = (total_halting - 40) * HALTING_PENALTY
+                
+            if total_halting < self.old_total_halting:
+                halting_penalty += 0.5
+
             self.old_total_halting = total_halting
 
-            halting_penalty = total_halting_calc * HALTING_PENALTY
-
-
-
-            # Calculate penalty for empty phase when others have vehicles
-            vehicles_in_green_phase = 0    # Xe ở hướng đang xanh
-            vehicles_in_red_phases = 0     # Xe ở các hướng đang đỏ (đang chờ)
+            # ========================================
+            # 8. EMPTY PHASE PENALTY
+            # ========================================
+            vehicles_in_green_phase = 0
+            vehicles_in_red_phases = 0
             
             for branch in branch_metrics:
-                # Bỏ qua các làn phụ
                 if not branch["branch_idx"].startswith("sub"):
-                    
                     if branch["phase_idx"] == self.current_phase_index:
-                        # Cộng vào nhóm đang được đi (Đèn xanh)
                         vehicles_in_green_phase += branch["vehicles"]
                     else:
-                        # Cộng vào nhóm đang phải chờ (Đèn đỏ)
                         vehicles_in_red_phases += branch["vehicles"]
 
-            # ĐIỀU KIỆN PHẠT: 
-            # 1. Hướng đang xanh không có xe (vehicles_in_green_phase < 1)
-            # 2. VÀ Hướng khác đang có xe chờ (vehicles_in_red_phases > 0)
             if vehicles_in_green_phase < 1 and vehicles_in_red_phases > 0:
-                # Phạt càng nặng nếu để tình trạng này kéo dài
                 self.empty_time += 1
             else:
                 self.empty_time = 0.0
 
-            empty_penalty = min(self.empty_time, 30) * EMPTY_TIME_PENALTY
+            empty_penalty = min(self.empty_time, 20) * EMPTY_TIME_PENALTY
 
-
-            # Total bonus
-            total_bonus = (reward_throughput)
-
-            # moi xe/40 ** 1.8 
-            # Total penalty
+            # ========================================
+            # 9. FINAL REWARD CALCULATION
+            # ========================================
+            total_bonus = (reward_throughput + 
+                        stable_reward + 
+                        optimal_duration_bonus + 
+                        consistency_bonus)  # ✅ THÊM consistency bonus
+            
             total_penalty = (penalty_waiting_time + 
-                             empty_penalty + 
-                             phase_changed_penalty +
-                             halting_penalty)
-                            
-            #Final reward
-            total_reward = total_penalty + total_bonus 
+                            empty_penalty + 
+                            phase_changed_penalty +
+                            halting_penalty)
+            
+            total_reward = total_penalty + total_bonus
 
+            # ========================================
+            # 10. LOGGING
+            # ========================================
             current_time = traci.simulation.getTime()
-            # === CẬP NHẬT LOGGING MỚI ===
+            
             if self.log_each_step or done:
-                # Logic chọn màu cho Total Reward
                 total_color = Col.GREEN if total_reward >= 0 else Col.RED
                 max_wait_color = Col.GREEN if max_waiting_penalty >= 0 else Col.RED
                 halt_color = Col.GREEN if halting_penalty >= 0 else Col.RED
-                # Format dòng kẻ ngang
-                print(f"{Col.CYAN}{'-'*65}{Col.RESET}")
-                print(f" 📊 {Col.BOLD}Step Analysis [time: {Col.YELLOW}{current_time}{Col.RESET}] )")
-                print(f" 📊 {Col.BOLD}Step Analysis [Phase: {Col.YELLOW}{self.current_phase_index}{Col.RESET}] | Steps since change: {self.steps_since_change}")
+                stable_color = Col.GREEN if stable_reward > 0 else Col.RESET
+                optimal_color = Col.GREEN if optimal_duration_bonus > 0 else Col.RESET
+                consistency_color = Col.GREEN if consistency_bonus > 0 else Col.RESET
                 
-                # 1. Phần thống kê trạng thái thực tế (Context)
-                print(f"    {Col.BOLD}• Traffic State:{Col.RESET}")
-                print(f"      - Halted Vehicles: {Col.YELLOW}{int(total_halting):>4}{Col.RESET} vehs    (Penalty Coeff: {HALTING_PENALTY})")
-                print(f"      - Total Waiting:     {Col.YELLOW}{total_wait:>6.1f}{Col.RESET} s     (Threshold: 90.0s)")
-                print(f"      - Max Waiting:     {Col.YELLOW}{max_waiting:>6.1f}{Col.RESET} s     (Threshold: 90.0s)")
-                print(f"      - Empty Counter:   {Col.YELLOW}{int(self.empty_time):>4}{Col.RESET} steps")
-                print(f"      - Throughput Vehicles:   {Col.YELLOW}{int(num_throughput_vehicle):>4}{Col.RESET} vehs")
-                print(f"      - Total Halting depht:   {Col.YELLOW}{int(total_halting_depth):>4}{Col.RESET} metres / {sum(total_lane_length.values())} metres")
-
-                # 2. Phần chi tiết điểm thưởng/phạt (Score Breakdown)
-                print(f"    {Col.BOLD}• Reward Breakdown:{Col.RESET}")
+                print(f"{Col.CYAN}{'-'*70}{Col.RESET}")
+                print(f" 📊 {Col.BOLD}Step Analysis{Col.RESET}")
+                print(f"    Time: {Col.YELLOW}{current_time:.1f}s{Col.RESET} | "
+                    f"Phase: {Col.YELLOW}{self.current_phase_index}{Col.RESET} | "
+                    f"Steps held: {Col.YELLOW}{self.steps_since_change}{Col.RESET} | "
+                    f"Last duration: {Col.YELLOW}{self.steps_last_step_phase}s{Col.RESET}")
                 
-                # Bonus
-                
-                print(f"      {Col.GREEN}[+]{Col.RESET} throughput Bonus:             {Col.GREEN}+{reward_throughput:>7.4f}{Col.RESET}")
-                # Penalties (In màu đỏ để dễ thấy điểm bị trừ)
-                # Lưu ý: In giá trị thực tế của penalty để biết cái nào đang kéo điểm xuống nhiều nhất
-                print(f"      {Col.RED}[-]{Col.RESET} phase changed penalty:        {Col.RED}{phase_changed_penalty:>8.4f}{Col.RESET}")
-                #print(f"      {Col.RED}[-]{Col.RESET} Halting Pen:                  {Col.RED}{halting_penalty:>8.4f}{Col.RESET}") 
-                print(f"      {halt_color}[-]{Col.RESET} halting Pen:                  {halt_color}{halting_penalty:>8.4f}{Col.RESET}")
+                print(f"\n    {Col.BOLD}🚗 Traffic State:{Col.RESET}")
+                print(f"      Halted:      {Col.YELLOW}{int(total_halting):>4}{Col.RESET} vehs")
+                print(f"      Total Wait:  {Col.YELLOW}{total_wait:>8.1f}{Col.RESET}s")
+                print(f"      Max Wait:    {Col.YELLOW}{max_waiting:>8.1f}{Col.RESET}s")
+                print(f"      Empty Time:  {Col.YELLOW}{int(self.empty_time):>4}{Col.RESET} steps")
+                print(f"      Throughput:  {Col.YELLOW}{int(num_throughput_vehicle):>4}{Col.RESET} vehs")
 
-                print(f"      {Col.RED}[-]{Col.RESET} Total waiting Pen:                  {Col.RED}{total_wait_pen:>8.4f}{Col.RESET}")
+                print(f"\n    {Col.BOLD}💰 Reward Breakdown:{Col.RESET}")
+                print(f"      {Col.GREEN}[✓]{Col.RESET} Throughput:      {Col.GREEN}+{reward_throughput:>7.2f}{Col.RESET}")
+                print(f"      {stable_color}[✓]{Col.RESET} Stability:       {stable_color}+{stable_reward:>7.2f}{Col.RESET}")
+                print(f"      {optimal_color}[✓]{Col.RESET} Optimal Duration:{optimal_color}+{optimal_duration_bonus:>7.2f}{Col.RESET}")
+                print(f"      {consistency_color}[✓]{Col.RESET} Consistency:     {consistency_color}+{consistency_bonus:>7.2f}{Col.RESET}")
+                print(f"      {Col.RED}[✗]{Col.RESET} Phase Change:    {Col.RED}{phase_changed_penalty:>7.2f}{Col.RESET}")
+                print(f"      {halt_color}[✗]{Col.RESET} Halting:         {halt_color}{halting_penalty:>7.2f}{Col.RESET}")
+                print(f"      {Col.RED}[✗]{Col.RESET} Total Wait:      {Col.RED}{total_wait_pen:>7.2f}{Col.RESET}")
+                print(f"      {max_wait_color}[✗]{Col.RESET} Max Wait:        {max_wait_color}{max_waiting_penalty:>7.2f}{Col.RESET}")
+                print(f"      {Col.RED}[✗]{Col.RESET} Empty Phase:     {Col.RED}{empty_penalty:>7.2f}{Col.RESET}")
 
-                print(f"      {max_wait_color}[-]{Col.RESET} Max waiting Pen:                  {max_wait_color}{max_waiting_penalty:>8.4f}{Col.RESET}")
+                print(f"\n    {Col.CYAN}{'-'*30}{Col.RESET}")
+                print(f"    🏆 {Col.BOLD}TOTAL:{Col.RESET} {total_color}{total_reward:>10.2f}{Col.RESET}")
+                print(f"{Col.CYAN}{'-'*70}{Col.RESET}\n")
 
-                print(f"      {Col.RED}[-]{Col.RESET} Empty Pen:                    {Col.RED}{empty_penalty:>8.4f}{Col.RESET}")
-                print(f"      {Col.RED}[-]{Col.RESET} invalid change Pen:           {Col.RED}{invalid_phase_change_penalty:>8.4f}{Col.RESET}")
-
-                # 3. Tổng kết
-                print(f"    {Col.CYAN}{'-'*30}{Col.RESET}")
-                print(f"    🏆 {Col.BOLD}TOTAL REWARD:{Col.RESET}           {total_color}{total_reward:>8.4f}{Col.RESET}")
-                print(f"{Col.CYAN}{'-'*65}{Col.RESET}")
-
-
-            # === CẬP NHẬT TRACKING ===
+            # Cập nhật tracking
             self.last_vehicle_ids = current_phase_vehicle_ids.copy()
             self.last_vehicle_details = vehicle_details.copy()
             self.old_total_wait_time = total_wait_time
             self.last_reward_throughput = reward_throughput
+            
             return float(total_reward)
         
         except Exception as e:

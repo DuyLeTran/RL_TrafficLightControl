@@ -14,7 +14,7 @@
       route="main_right_only"
       begin="0.00"
       number="100"
-      period="exp(0.8)"
+      period="exp(0.5)"
       departLane="0"> 
    <param key="color" value="random"/>
 </flow>
@@ -24,7 +24,7 @@
       route="main_right_only"
       begin="0.00"
       number="200"
-      period="exp(1.5)"
+      period="exp(1.0)"
       departLane="0"> 
    <param key="color" value="random"/>
 </flow>
@@ -34,7 +34,7 @@
       route="main_left_routes_only"
       begin="0.00"
       number="100"
-      period="exp(1.0)"
+      period="exp(0.8)"
       departLane="2"> 
    <param key="color" value="random"/>
 </flow>
@@ -45,7 +45,7 @@
       route="main_left_routes_only"
       begin="0.00"
       number="200"
-      period="exp(1.0)"
+      period="exp(0.8)"
       departLane="2"> 
    <param key="color" value="random"/>
 </flow>
@@ -57,7 +57,7 @@
       route="main_straight_only"
       begin="0.00"
       number="100"
-      period="exp(0.8)"
+      period="exp(0.5)"
       departLane="0"> 
    <param key="color" value="random"/>
 </flow>
@@ -69,7 +69,7 @@
       route="main_straight_only"
       begin="0.00"
       number="500"
-      period="exp(1.5)"
+      period="exp(1.0)"
       departLane="0"> 
    <param key="color" value="random"/>
 </flow>
@@ -79,7 +79,7 @@
       route="main_straight_only"
       begin="0.00"
       number="200"
-      period="exp(0.8)"
+      period="exp(0.5)"
       departLane="1"> 
    <param key="color" value="random"/>
 </flow>
@@ -89,7 +89,7 @@
       route="main_straight_only"
       begin="0.00"
       number="500"
-      period="exp(1.5)"
+      period="exp(1.0)"
       departLane="1"> 
    <param key="color" value="random"/>
 </flow>
@@ -99,7 +99,7 @@
       route="side_routes_only"
       begin="0.00"
       number="200"
-      period="exp(0.8)"
+      period="exp(0.5)"
       departLane="random"> 
    <param key="color" value="random"/>
 </flow>
@@ -109,7 +109,7 @@
       route="side_routes_only"
       begin="0.00"
       number="600"
-      period="exp(1.5)"
+      period="exp(1.0)"
       departLane="random"> 
    <param key="color" value="random"/>
 </flow>
@@ -133,7 +133,7 @@
       route="large_scale_vehicle_routes"
       begin="0.00"
       number="50"
-      period="exp(0.2)"
+      period="exp(0.1)"
       departLane="1"
       departPosLat="left"> 
       

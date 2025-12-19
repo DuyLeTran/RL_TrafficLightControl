@@ -192,7 +192,7 @@ class TrafficMetrics:
                                 max_waiting_time_per_branch = waiting_time
 
                             total_wait_time_per_lane += waiting_time
-                            total_wait_time += (waiting_time/ 40) ** 1.8
+                            total_wait_time += waiting_time
                             phase_waiting_times[phase_idx].append(waiting_time)
                             
                             vehicle_details[veh_id] = {

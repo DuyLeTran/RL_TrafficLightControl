@@ -4,7 +4,7 @@
 -->
 <!-- ============================================
      CÁC FLOW VỚI SỐ LƯỢNG XE CỐ ĐỊNH
-     Tổng: 2500 xe (850 cars (250 side + 600 main) + 1250 motorbikes (450 side + 800 straight) + 100 bus + 300 trucks)
+     Tổng: 2000 xe (850 cars (250 side + 600 main) + 1250 motorbikes (450 side + 800 straight) + 100 bus + 300 trucks)
      ============================================ -->
 
 <!-- CARS: 200 xe, spawn trong 300s -->
@@ -15,7 +15,7 @@
       type="car_vType"
       route="main_right_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.5)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -25,7 +25,7 @@
       type="motorbike_vType"
       route="main_right_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.0)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -35,7 +35,7 @@
       type="car_vType"
       route="side_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1)"
       departLane="random"> 
    <param key="color" value="random"/>
@@ -46,7 +46,7 @@
       type="motorbike_vType"
       route="side_routes_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(1.5)"
       departLane="random"> 
    <param key="color" value="random"/>
@@ -58,7 +58,7 @@
       type="car_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.3)"
       departLane="1"> 
    <param key="color" value="random"/>
@@ -68,7 +68,7 @@
       type="motorbike_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.8)"
       departLane="1"> 
    <param key="color" value="random"/>
@@ -78,7 +78,7 @@
       type="bus_vType"
       route="large_scale_vehicle_routes"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.01)"
       departLane="1"
       departPosLat="left"> 
@@ -89,7 +89,7 @@
       type="truck_vType"
       route="large_scale_vehicle_routes"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.01)"
       departLane="1"
       departPosLat="left"> 
@@ -101,7 +101,7 @@
       type="car_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.3)"
       departLane="0"> 
    <param key="color" value="random"/>
@@ -111,7 +111,7 @@
       type="motorbike_vType"
       route="main_straight_only"
       begin="0.00"
-      end="2500.00"
+      end="2000.00"
       period="exp(0.8)"
       departLane="0"> 
    <param key="color" value="random"/>

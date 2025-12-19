@@ -8,7 +8,7 @@ import time
 import numpy as np
 
 from stable_baselines3 import TD3
-from sumo_env_td3 import SumoTrafficEnvTD3
+from utils.sumo_env_td3 import SumoTrafficEnvTD3
 
 
 def main():
